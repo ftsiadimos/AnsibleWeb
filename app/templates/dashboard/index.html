@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-speedometer2 me-2 text-warning"></i>Dashboard</h2>
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-secondary text-center">
+      <div class="card-body">
+        <div class="display-6 fw-bold text-info">{{ stats.projects }}</div>
+        <div class="text-muted small">Projects</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-secondary text-center">
+      <div class="card-body">
+        <div class="display-6 fw-bold text-primary">{{ stats.templates }}</div>
+        <div class="text-muted small">Job Templates</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-secondary text-center">
+      <div class="card-body">
+        <div class="display-6 fw-bold text-warning">{{ stats.jobs_running }}</div>
+        <div class="text-muted small">Running Jobs</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-secondary text-center">
+      <div class="card-body">
+        <div class="display-6 fw-bold text-success">{{ stats.jobs_success }}</div>
+        <div class="text-muted small">Successful Jobs</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="card border-secondary">
+      <div class="card-header">Job Status Distribution</div>
+      <div class="card-body" style="max-height:280px;">
+        <canvas id="jobChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card border-secondary">
+      <div class="card-header">Quick Launch</div>
+      <div class="card-body">
+        <p class="text-muted small">Go to <a href="{{ url_for('templates.index') }}">Job Templates</a> and click <strong>Launch</strong> next to any template.</p>
+        <a href="{{ url_for('templates.index') }}" class="btn btn-warning">
+          <i class="bi bi-play-fill me-1"></i>Browse Templates
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card border-secondary">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span>Recent Jobs</span>
+    <a href="{{ url_for('jobs.index') }}" class="btn btn-sm btn-outline-secondary">View all</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-dark table-hover mb-0">
+      <thead>
+        <tr>
+          <th>#</th><th>Template</th><th>Status</th><th>Launched By</th><th>Started</th><th>Duration</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for job in recent_jobs %}
+        <tr>
+          <td><a href="{{ url_for('jobs.detail', job_id=job.id) }}">#{{ job.id }}</a></td>
+          <td>{{ job.template.name }}</td>
+          <td><span class="badge bg-{{ job.status_badge_class }}">{{ job.status }}</span></td>
+          <td>{{ job.launched_by_user.username if job.launched_by_user else 'Scheduler' }}</td>
+          <td>{{ job.started_at.strftime('%Y-%m-%d %H:%M') if job.started_at else '—' }}</td>
+          <td>{{ job.duration or '—' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted">No jobs yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
+{% block extra_scripts %}
+<script>
+const ctx = document.getElementById('jobChart');
+if (ctx) {
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Success', 'Failed', 'Running', 'Pending / Cancelled'],
+      datasets: [{
+        data: [{{ stats.jobs_success }}, {{ stats.jobs_failed }}, {{ stats.jobs_running }},
+               {{ stats.jobs_total - stats.jobs_success - stats.jobs_failed - stats.jobs_running }}],
+        backgroundColor: ['#198754','#dc3545','#0d6efd','#6c757d'],
+        borderWidth: 0,
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+  });
+}
+</script>
+{% endblock %}

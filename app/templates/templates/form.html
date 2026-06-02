@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if template else 'New' }} Job Template{% endblock %}
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-file-earmark-code me-2 text-warning"></i>{{ 'Edit' if template else 'New' }} Job Template</h2>
+
+<div class="card border-secondary" style="max-width:700px;">
+  <div class="card-body">
+    <form method="POST">
+      <div class="mb-3">
+        <label class="form-label">Name *</label>
+        <input type="text" name="name" class="form-control" value="{{ template.name if template else '' }}" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Description</label>
+        <input type="text" name="description" class="form-control" value="{{ template.description if template else '' }}">
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Project *</label>
+        <select name="project_id" id="project_select" class="form-select" required>
+          <option value="">— select project —</option>
+          {% for p in projects %}
+          <option value="{{ p.id }}"
+            {% if template and template.project_id == p.id %}selected{% endif %}>{{ p.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Playbook *</label>
+        <select name="playbook" id="playbook_select" class="form-select" required>
+          <option value="">— select playbook —</option>
+          {% if template %}
+          <option value="{{ template.playbook }}" selected>{{ template.playbook }}</option>
+          {% endif %}
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Inventory *</label>
+        <select name="inventory_id" class="form-select" required>
+          <option value="">— select inventory —</option>
+          {% for inv in inventories %}
+          <option value="{{ inv.id }}" {% if template and template.inventory_id == inv.id %}selected{% endif %}>{{ inv.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Credential</label>
+        <select name="credential_id" class="form-select">
+          <option value="">— none —</option>
+          {% for cred in credentials %}
+          <option value="{{ cred.id }}" {% if template and template.credential_id == cred.id %}selected{% endif %}>{{ cred.name }} ({{ cred.type_label }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Extra Variables (JSON)</label>
+        <textarea name="extra_vars" class="form-control font-monospace" rows="4">{{ template.extra_vars_raw if template else '{}' }}</textarea>
+      </div>
+      <div class="row mb-3">
+        <div class="col-md-4">
+          <label class="form-label">Verbosity</label>
+          <select name="verbosity" class="form-select">
+            {% for v, label in [(0,'0 (Normal)'),(1,'1 (-v)'),(2,'2 (-vv)'),(3,'3 (-vvv)'),(4,'4 (-vvvv)')] %}
+            <option value="{{ v }}" {% if template and template.verbosity == v %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+          <div class="form-check mb-1">
+            <input type="checkbox" name="become" class="form-check-input" id="become_check"
+                   {% if template and template.become %}checked{% endif %}>
+            <label class="form-check-label" for="become_check">Privilege Escalation (become)</label>
+          </div>
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+          <div class="form-check mb-1">
+            <input type="checkbox" name="notifications_enabled" class="form-check-input" id="notif_check"
+                   {% if template and template.notifications_enabled %}checked{% endif %}>
+            <label class="form-check-label" for="notif_check">Enable Notifications</label>
+          </div>
+        </div>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-warning">Save</button>
+        <a href="{{ url_for('templates.index') }}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+(function() {
+  const projSel = document.getElementById('project_select');
+  const pbSel   = document.getElementById('playbook_select');
+  const currentPb = {{ (template.playbook if template else '')|tojson }};
+
+  function loadPlaybooks(projectId) {
+    pbSel.innerHTML = '<option value="">— loading… —</option>';
+    if (!projectId) {
+      pbSel.innerHTML = '<option value="">— select playbook —</option>';
+      return;
+    }
+    fetch('/projects/' + projectId + '/playbooks')
+      .then(r => r.json())
+      .then(pbs => {
+        pbSel.innerHTML = '<option value="">— select playbook —</option>';
+        pbs.forEach(pb => {
+          const o = document.createElement('option');
+          o.value = pb;
+          o.textContent = pb;
+          if (pb === currentPb) o.selected = true;
+          pbSel.appendChild(o);
+        });
+      })
+      .catch(() => {
+        pbSel.innerHTML = '<option value="">— error loading playbooks —</option>';
+      });
+  }
+
+  projSel.addEventListener('change', () => loadPlaybooks(projSel.value));
+
+  // Auto-load on page open if a project is already selected
+  if (projSel.value) loadPlaybooks(projSel.value);
+})();
+</script>
+{% endblock %}

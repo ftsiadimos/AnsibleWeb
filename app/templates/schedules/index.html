@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Schedules{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2><i class="bi bi-calendar-event me-2 text-warning"></i>Schedules</h2>
+  {% if current_user.is_operator %}
+  <a href="{{ url_for('schedules.create') }}" class="btn btn-warning"><i class="bi bi-plus-lg me-1"></i>New Schedule</a>
+  {% endif %}
+</div>
+
+<div class="card border-secondary">
+  <div class="table-responsive">
+    <table class="table table-dark table-hover mb-0">
+      <thead>
+        <tr><th>Name</th><th>Template</th><th>Cron</th><th>Enabled</th><th>Last Run</th><th>Next Run</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for s in schedules %}
+        <tr>
+          <td>{{ s.name }}</td>
+          <td>{{ s.job_template.name }}</td>
+          <td><code>{{ s.cron_expression }}</code></td>
+          <td>
+            {% if s.enabled %}<span class="badge bg-success">Yes</span>
+            {% else %}<span class="badge bg-secondary">No</span>{% endif %}
+          </td>
+          <td class="text-muted small">{{ s.last_run_at.strftime('%Y-%m-%d %H:%M') if s.last_run_at else '—' }}</td>
+          <td class="text-muted small">{{ s.next_run_at.strftime('%Y-%m-%d %H:%M') if s.next_run_at else '—' }}</td>
+          <td class="text-end">
+            {% if current_user.is_operator %}
+            <form method="POST" action="{{ url_for('schedules.toggle', sched_id=s.id) }}" class="d-inline">
+              <button class="btn btn-sm btn-outline-info" title="{{ 'Disable' if s.enabled else 'Enable' }}">
+                <i class="bi bi-{{ 'pause' if s.enabled else 'play' }}-fill"></i>
+              </button>
+            </form>
+            <a href="{{ url_for('schedules.edit', sched_id=s.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+            <form method="POST" action="{{ url_for('schedules.delete', sched_id=s.id) }}" class="d-inline"
+                  onsubmit="return confirm('Delete schedule {{ s.name }}?')">
+              <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted">No schedules yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ template.name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2><i class="bi bi-file-earmark-code me-2 text-warning"></i>{{ template.name }}</h2>
+  {% if current_user.is_operator %}
+  <div class="d-flex gap-2">
+    <form method="POST" action="{{ url_for('templates.launch', tpl_id=template.id) }}">
+      <button class="btn btn-success"><i class="bi bi-play-fill me-1"></i>Launch</button>
+    </form>
+    <a href="{{ url_for('templates.edit', tpl_id=template.id) }}" class="btn btn-outline-secondary">Edit</a>
+    <a href="{{ url_for('notifications.index', tpl_id=template.id) }}" class="btn btn-outline-info">
+      <i class="bi bi-bell me-1"></i>Notifications
+    </a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="card border-secondary">
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-5">Project</dt><dd class="col-7">{{ template.project.name }}</dd>
+          <dt class="col-5">Playbook</dt><dd class="col-7"><code>{{ template.playbook }}</code></dd>
+          <dt class="col-5">Inventory</dt><dd class="col-7">{{ template.inventory.name }}</dd>
+          <dt class="col-5">Credential</dt><dd class="col-7">{{ template.credential.name if template.credential else '—' }}</dd>
+          <dt class="col-5">Verbosity</dt><dd class="col-7">{{ template.verbosity }}</dd>
+          <dt class="col-5">Become</dt><dd class="col-7">{{ 'Yes' if template.become else 'No' }}</dd>
+          <dt class="col-5">Notifications</dt><dd class="col-7">{{ 'Enabled' if template.notifications_enabled else 'Disabled' }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h5 class="mb-3">Recent Jobs</h5>
+<div class="card border-secondary">
+  <div class="table-responsive">
+    <table class="table table-dark table-hover mb-0">
+      <thead>
+        <tr><th>#</th><th>Status</th><th>Launched By</th><th>Started</th><th>Duration</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for job in recent_jobs %}
+        <tr>
+          <td><a href="{{ url_for('jobs.detail', job_id=job.id) }}">#{{ job.id }}</a></td>
+          <td><span class="badge bg-{{ job.status_badge_class }}">{{ job.status }}</span></td>
+          <td>{{ job.launched_by_user.username if job.launched_by_user else 'Scheduler' }}</td>
+          <td>{{ job.started_at.strftime('%Y-%m-%d %H:%M') if job.started_at else '—' }}</td>
+          <td>{{ job.duration or '—' }}</td>
+          <td><a href="{{ url_for('jobs.detail', job_id=job.id) }}" class="btn btn-sm btn-outline-secondary">View</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted">No jobs yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

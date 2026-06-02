@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Job #{{ job.id }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2>
+    <i class="bi bi-play-circle me-2 text-warning"></i>Job #{{ job.id }}
+    <span class="badge bg-{{ job.status_badge_class }} ms-2 fs-6" id="status-badge">{{ job.status }}</span>
+  </h2>
+  <div class="d-flex gap-2">
+    {% if job.status in ('running','pending') and current_user.is_operator %}
+    <form method="POST" action="{{ url_for('jobs.cancel', job_id=job.id) }}">
+      <button class="btn btn-outline-warning"><i class="bi bi-stop-circle me-1"></i>Cancel</button>
+    </form>
+    {% endif %}
+    <a href="{{ url_for('jobs.index') }}" class="btn btn-outline-secondary">← Jobs</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="card border-secondary">
+      <div class="card-body">
+        <dl class="row mb-0 small">
+          <dt class="col-5">Template</dt><dd class="col-7"><a href="{{ url_for('templates.detail', tpl_id=job.template.id) }}">{{ job.template.name }}</a></dd>
+          <dt class="col-5">Launched By</dt><dd class="col-7">{{ job.launched_by_user.username if job.launched_by_user else 'Scheduler' }}</dd>
+          <dt class="col-5">Started</dt><dd class="col-7">{{ job.started_at.strftime('%Y-%m-%d %H:%M:%S') if job.started_at else '—' }}</dd>
+          <dt class="col-5">Finished</dt><dd class="col-7" id="finished-at">{{ job.finished_at.strftime('%Y-%m-%d %H:%M:%S') if job.finished_at else '—' }}</dd>
+          <dt class="col-5">Duration</dt><dd class="col-7" id="duration">{{ job.duration or '—' }}</dd>
+          <dt class="col-5">Exit Code</dt><dd class="col-7" id="exit-code">{{ job.exit_code if job.exit_code is not none else '—' }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card border-secondary">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span>Output</span>
+    <span id="conn-badge" class="badge bg-secondary">connecting…</span>
+  </div>
+  <div class="card-body p-0">
+    <div id="terminal" style="background:#1e1e1e;padding:8px;min-height:400px;"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const JOB_ID = {{ job.id }};
+const JOB_STATUS = "{{ job.status }}";
+const EXISTING_OUTPUT = {{ job.output | tojson }};
+
+// Init xterm
+const term = new Terminal({
+  theme: { background: '#1e1e1e' },
+  convertEol: true,
+  scrollback: 10000,
+  fontSize: 13,
+  fontFamily: 'Consolas, "Courier New", monospace',
+});
+term.open(document.getElementById('terminal'));
+
+// Write existing output on page load
+if (EXISTING_OUTPUT) {
+  term.write(EXISTING_OUTPUT);
+}
+
+const connBadge = document.getElementById('conn-badge');
+const statusBadge = document.getElementById('status-badge');
+const BADGE_CLASSES = { pending:'secondary', running:'primary', success:'success', failed:'danger', cancelled:'warning' };
+
+function setStatus(s) {
+  statusBadge.textContent = s;
+  statusBadge.className = 'badge ms-2 fs-6 bg-' + (BADGE_CLASSES[s] || 'secondary');
+}
+
+// Only open socket if job is active
+if (JOB_STATUS === 'running' || JOB_STATUS === 'pending') {
+  const socket = io('/jobs', { transports: ['websocket'] });
+
+  socket.on('connect', () => {
+    connBadge.textContent = 'live';
+    connBadge.className = 'badge bg-success';
+    socket.emit('join_job', { job_id: JOB_ID });
+  });
+
+  socket.on('disconnect', () => {
+    connBadge.textContent = 'disconnected';
+    connBadge.className = 'badge bg-secondary';
+  });
+
+  socket.on('job_output', (data) => {
+    term.write(data.line);
+  });
+
+  socket.on('job_done', (data) => {
+    setStatus(data.status);
+    connBadge.textContent = 'finished';
+    connBadge.className = 'badge bg-secondary';
+    socket.disconnect();
+    // Reload to show final metadata
+    setTimeout(() => location.reload(), 1500);
+  });
+} else {
+  connBadge.textContent = JOB_STATUS;
+  connBadge.className = 'badge bg-' + (BADGE_CLASSES[JOB_STATUS] || 'secondary');
+}
+</script>
+{% endblock %}

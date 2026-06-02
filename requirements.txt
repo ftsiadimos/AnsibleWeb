@@ -1,0 +1,17 @@
+flask>=3.0,<4.0
+gunicorn>=22.0,<24.0
+flask-sqlalchemy>=3.1,<4.0
+flask-login>=0.6,<1.0
+flask-socketio>=5.3,<6.0
+flask-mail>=0.10,<1.0
+flask-jwt-extended>=4.6,<5.0
+celery>=5.3,<6.0
+redis>=5.0,<6.0
+eventlet>=0.35,<1.0
+gitpython>=3.1,<4.0
+cryptography>=42.0,<45.0
+croniter>=2.0,<3.0
+python-dotenv>=1.0,<2.0
+requests>=2.31,<3.0
+werkzeug>=3.0,<4.0
+ansible-core

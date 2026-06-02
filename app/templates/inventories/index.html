@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Inventories{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2><i class="bi bi-hdd-rack me-2 text-warning"></i>Inventories</h2>
+  {% if current_user.is_operator %}
+  <a href="{{ url_for('inventories.create') }}" class="btn btn-warning"><i class="bi bi-plus-lg me-1"></i>New Inventory</a>
+  {% endif %}
+</div>
+
+<div class="card border-secondary">
+  <div class="table-responsive">
+    <table class="table table-dark table-hover mb-0">
+      <thead>
+        <tr><th>Name</th><th>Description</th><th>Updated</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for inv in inventories %}
+        <tr>
+          <td>{{ inv.name }}</td>
+          <td class="text-muted small">{{ inv.description or '—' }}</td>
+          <td class="text-muted small">{{ inv.updated_at.strftime('%Y-%m-%d %H:%M') if inv.updated_at else '—' }}</td>
+          <td class="text-end">
+            {% if current_user.is_operator %}
+            <a href="{{ url_for('inventories.edit', inv_id=inv.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+            <form method="POST" action="{{ url_for('inventories.delete', inv_id=inv.id) }}" class="d-inline"
+                  onsubmit="return confirm('Delete inventory {{ inv.name }}?')">
+              <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center text-muted">No inventories yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

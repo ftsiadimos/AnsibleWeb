@@ -1,0 +1,162 @@
+# AnsibleTower
+
+A self-hosted Flask web application that mirrors the core functionality of Ansible Tower / AWX.  
+Run Ansible playbooks from Git repositories through a browser UI with live terminal output, job history, scheduling, encrypted credentials, RBAC, and a REST API.
+
+---
+
+## Services Required
+
+AnsibleTower depends on **four processes** that must all be running at the same time.
+
+### 1. Redis
+
+**Why:** Redis acts as the message broker between the Flask web server and the Celery workers. Every time you launch a job or trigger a Git sync, Flask drops a task message into Redis. Celery picks it up and executes it. Redis also stores task results. Without Redis, no background jobs will run.
+
+**Start:**
+```bash
+redis-server
+```
+
+Default address: `redis://localhost:6379`  
+Configured via `CELERY_BROKER_URL` and `CELERY_RESULT_BACKEND` in `.env`.
+
+---
+
+### 2. Flask Web Server
+
+**Why:** This is the main application — it serves the browser UI, handles all HTTP requests (login, CRUD forms, job launches), exposes the REST API (`/api/v1/`), and manages WebSocket connections for live job output. It uses **eventlet** for async WebSocket support via Flask-SocketIO.
+
+**Start:**
+```bash
+source .venv/bin/activate.fish
+python run.py
+```
+
+Access at: `http://localhost:5000`  
+Default login: `admin / admin` (created automatically on first run).
+
+---
+
+### 3. Celery Worker
+
+**Why:** Celery runs all background tasks that would block the web server if run inline:
+
+- **`run_job`** — executes `ansible-playbook`, streams output line-by-line to the browser via WebSocket, handles credential decryption, writes temp inventory/key files, and dispatches notifications on completion.
+- **`sync_project`** — clones or pulls a Git repository into the local projects directory.
+
+Without the worker, launching a job or syncing a project will create the database record but nothing will ever execute.
+
+**Start (in a separate terminal):**
+```bash
+source .venv/bin/activate.fish
+celery -A celery_worker.celery worker --loglevel=info
+```
+
+---
+
+### 4. Celery Beat (Scheduler)
+
+**Why:** Celery Beat is the periodic task scheduler. Every minute it runs a task (`tick_schedules`) that checks the `schedules` table for any enabled schedules whose cron expression is due, and enqueues a `run_job` task for them automatically. Without Beat, scheduled jobs will never fire — you can still launch jobs manually, but automation won't work.
+
+**Start (in a separate terminal):**
+```bash
+source .venv/bin/activate.fish
+celery -A celery_worker.celery beat --loglevel=info
+```
+
+---
+
+## Quick Start
+
+```bash
+# 1. Clone and set up
+cd newidea
+python3 -m venv .venv
+source .venv/bin/activate.fish
+pip install -r requirements.txt
+
+# 2. Configure environment
+cp .env.example .env
+# Edit .env — at minimum set SECRET_KEY and ENCRYPTION_KEY
+# Generate a Fernet key:
+python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+
+# 3. Start all services (four separate terminals)
+redis-server                                                      # Terminal 1
+python run.py                                                     # Terminal 2
+celery -A celery_worker.celery worker --loglevel=info             # Terminal 3
+celery -A celery_worker.celery beat   --loglevel=info             # Terminal 4
+```
+
+---
+
+## Service Summary
+
+| Service | Command | Required for |
+|---|---|---|
+| **Redis** | `redis-server` | All background jobs (broker + result store) |
+| **Flask** | `python run.py` | Web UI, REST API, WebSocket live output |
+| **Celery Worker** | `celery -A celery_worker.celery worker` | Running playbooks, Git syncs, notifications |
+| **Celery Beat** | `celery -A celery_worker.celery beat` | Scheduled / automatic job execution |
+
+---
+
+## Environment Variables
+
+| Variable | Description |
+|---|---|
+| `SECRET_KEY` | Flask session secret — set to a long random string in production |
+| `ENCRYPTION_KEY` | Fernet key used to encrypt stored credentials — generate once, never change |
+| `DATABASE_URL` | SQLAlchemy DB URL (default: SQLite file `ansibletower.db`) |
+| `CELERY_BROKER_URL` | Redis URL for Celery broker (default: `redis://localhost:6379/0`) |
+| `CELERY_RESULT_BACKEND` | Redis URL for Celery results (default: `redis://localhost:6379/1`) |
+| `PROJECTS_ROOT` | Directory where Git repositories are cloned |
+| `MAIL_SERVER` | SMTP server for email notifications |
+| `ADMIN_USERNAME` | Username of the bootstrap admin (created on first run only) |
+| `ADMIN_PASSWORD` | Password of the bootstrap admin |
+
+---
+
+## REST API
+
+Authenticate first to get a JWT token, then use it as a Bearer token:
+
+```bash
+# Get token
+curl -X POST http://localhost:5000/api/v1/auth/token \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin"}'
+
+# Launch a job
+curl -X POST http://localhost:5000/api/v1/jobs/ \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"template_id": 1}'
+
+# List recent jobs
+curl http://localhost:5000/api/v1/jobs/ \
+  -H "Authorization: Bearer <token>"
+
+# Trigger a project sync
+curl -X POST http://localhost:5000/api/v1/projects/1/sync \
+  -H "Authorization: Bearer <token>"
+```
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Web framework | Flask 3, Flask-SQLAlchemy, Flask-Login |
+| Real-time output | Flask-SocketIO (eventlet) + xterm.js |
+| Background jobs | Celery 5 |
+| Message broker | Redis |
+| Scheduling | Celery Beat + croniter |
+| Git integration | GitPython |
+| Credential encryption | cryptography (Fernet) |
+| REST auth | Flask-JWT-Extended |
+| Email notifications | Flask-Mail |
+| Database | SQLite (default) — switchable to PostgreSQL/MySQL via `DATABASE_URL` |
+| Frontend | Bootstrap 5, Chart.js, xterm.js |

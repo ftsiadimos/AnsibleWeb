@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-person-circle me-2 text-warning"></i>Profile</h2>
+
+<div class="card border-secondary" style="max-width:540px;">
+  <div class="card-body">
+    <dl class="row">
+      <dt class="col-4">Username</dt><dd class="col-8">{{ user.username }}</dd>
+      <dt class="col-4">Email</dt><dd class="col-8">{{ user.email }}</dd>
+      <dt class="col-4">Role</dt><dd class="col-8"><span class="badge bg-secondary">{{ user.role }}</span></dd>
+    </dl>
+    <hr class="border-secondary">
+    <h6>API Token</h6>
+    {% if user.api_token %}
+    <div class="input-group mb-3">
+      <input type="text" class="form-control font-monospace" value="{{ user.api_token }}" id="token-input" readonly>
+      <button class="btn btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('token-input').value)">
+        <i class="bi bi-clipboard"></i>
+      </button>
+    </div>
+    {% else %}
+    <p class="text-muted">No API token generated yet.</p>
+    {% endif %}
+    <form method="POST" action="{{ url_for('users.regenerate_token') }}">
+      <button class="btn btn-outline-warning btn-sm">
+        <i class="bi bi-arrow-repeat me-1"></i>
+        {{ 'Regenerate' if user.api_token else 'Generate' }} API Token
+      </button>
+    </form>
+    <p class="form-text mt-2">Use this token as a Bearer token for REST API access:<br>
+    <code>Authorization: Bearer &lt;token&gt;</code></p>
+  </div>
+</div>
+{% endblock %}

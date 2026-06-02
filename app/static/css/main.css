@@ -1,0 +1,51 @@
+/* AnsibleTower — main stylesheet */
+
+body {
+  background-color: #121212;
+  color: #e0e0e0;
+}
+
+#sidebar .nav-link:hover,
+#sidebar .nav-link.active {
+  background-color: rgba(255, 193, 7, 0.15);
+  color: #ffc107 !important;
+}
+
+#sidebar .nav-link.active {
+  font-weight: 600;
+}
+
+.font-monospace {
+  font-family: Consolas, "Courier New", monospace;
+}
+
+/* xterm container fills its card */
+#terminal .xterm {
+  padding: 8px;
+}
+
+/* Status badges consistent sizing */
+.badge {
+  font-size: 0.78em;
+}
+
+/* Table tweaks */
+.table-dark th {
+  border-bottom-color: #444;
+  color: #aaa;
+  font-weight: 500;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Card hover lift */
+.card {
+  transition: box-shadow 0.15s ease;
+}
+
+/* Scrollable sidebar on small screens */
+@media (max-width: 768px) {
+  #wrapper { flex-direction: column; }
+  #sidebar { min-width: 100% !important; min-height: auto !important; }
+}

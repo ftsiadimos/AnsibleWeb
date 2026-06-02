@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2><i class="bi bi-people me-2 text-warning"></i>Users</h2>
+  <a href="{{ url_for('users.create') }}" class="btn btn-warning"><i class="bi bi-plus-lg me-1"></i>New User</a>
+</div>
+
+<div class="card border-secondary">
+  <div class="table-responsive">
+    <table class="table table-dark table-hover mb-0">
+      <thead>
+        <tr><th>Username</th><th>Email</th><th>Role</th><th>Active</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>{{ u.username }}</td>
+          <td class="text-muted small">{{ u.email }}</td>
+          <td><span class="badge bg-{% if u.role=='admin' %}danger{% elif u.role=='operator' %}warning text-dark{% else %}secondary{% endif %}">{{ u.role }}</span></td>
+          <td>{% if u.is_active %}<i class="bi bi-check-circle text-success"></i>{% else %}<i class="bi bi-x-circle text-danger"></i>{% endif %}</td>
+          <td class="text-end">
+            <a href="{{ url_for('users.edit', user_id=u.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+            <form method="POST" action="{{ url_for('users.toggle_active', user_id=u.id) }}" class="d-inline">
+              <button class="btn btn-sm btn-outline-{% if u.is_active %}warning{% else %}success{% endif %}">
+                <i class="bi bi-{% if u.is_active %}pause{% else %}play{% endif %}-fill"></i>
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Jobs{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2><i class="bi bi-play-circle me-2 text-warning"></i>Jobs</h2>
+  <div class="d-flex gap-2">
+    {% for s in ['', 'running', 'success', 'failed', 'pending', 'cancelled'] %}
+    <a href="{{ url_for('jobs.index', status=s) }}"
+       class="btn btn-sm {% if status_filter == s %}btn-warning{% else %}btn-outline-secondary{% endif %}">
+       {{ s or 'All' }}
+    </a>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card border-secondary">
+  <div class="table-responsive">
+    <table class="table table-dark table-hover mb-0">
+      <thead>
+        <tr><th>#</th><th>Template</th><th>Status</th><th>Launched By</th><th>Started</th><th>Duration</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for job in jobs %}
+        <tr>
+          <td><a href="{{ url_for('jobs.detail', job_id=job.id) }}">#{{ job.id }}</a></td>
+          <td>{{ job.template.name }}</td>
+          <td><span class="badge bg-{{ job.status_badge_class }}">{{ job.status }}</span></td>
+          <td>{{ job.launched_by_user.username if job.launched_by_user else 'Scheduler' }}</td>
+          <td>{{ job.started_at.strftime('%Y-%m-%d %H:%M') if job.started_at else '—' }}</td>
+          <td>{{ job.duration or '—' }}</td>
+          <td>
+            <a href="{{ url_for('jobs.detail', job_id=job.id) }}" class="btn btn-sm btn-outline-secondary">View</a>
+            {% if job.status in ('running','pending') and current_user.is_operator %}
+            <form method="POST" action="{{ url_for('jobs.cancel', job_id=job.id) }}" class="d-inline">
+              <button class="btn btn-sm btn-outline-warning">Cancel</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted">No jobs found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if pagination.pages > 1 %}
+  <div class="card-footer d-flex justify-content-center">
+    <nav>
+      <ul class="pagination pagination-sm mb-0">
+        {% for p in pagination.iter_pages() %}
+          {% if p %}
+          <li class="page-item {% if p == pagination.page %}active{% endif %}">
+            <a class="page-link" href="{{ url_for('jobs.index', page=p, status=status_filter) }}">{{ p }}</a>
+          </li>
+          {% else %}
+          <li class="page-item disabled"><span class="page-link">…</span></li>
+          {% endif %}
+        {% endfor %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Add Notification{% endblock %}
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-bell me-2 text-warning"></i>Add Notification — {{ template.name }}</h2>
+
+<div class="card border-secondary" style="max-width:560px;">
+  <div class="card-body">
+    <form method="POST">
+      <div class="mb-3">
+        <label class="form-label">Name *</label>
+        <input type="text" name="name" class="form-control" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Type *</label>
+        <select name="notif_type" id="notif_type" class="form-select" required>
+          <option value="">— select —</option>
+          {% for k, v in notification_types.items() %}
+          <option value="{{ k }}">{{ v }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Email config -->
+      <div id="fields_email" class="notif-fields d-none mb-3">
+        <label class="form-label">Recipients (comma-separated) *</label>
+        <input type="text" name="recipients" class="form-control" placeholder="alice@example.com, bob@example.com">
+      </div>
+
+      <!-- Webhook config -->
+      <div id="fields_webhook" class="notif-fields d-none mb-3">
+        <label class="form-label">Webhook URL *</label>
+        <input type="url" name="webhook_url" class="form-control" placeholder="https://hooks.example.com/...">
+      </div>
+
+      <div class="row mb-3">
+        <div class="col">
+          <div class="form-check">
+            <input type="checkbox" name="on_success" class="form-check-input" id="on_success" checked>
+            <label class="form-check-label" for="on_success">On Success</label>
+          </div>
+        </div>
+        <div class="col">
+          <div class="form-check">
+            <input type="checkbox" name="on_failure" class="form-check-input" id="on_failure" checked>
+            <label class="form-check-label" for="on_failure">On Failure</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-warning">Save</button>
+        <a href="{{ url_for('notifications.index', tpl_id=template.id) }}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+const ts = document.getElementById('notif_type');
+ts.addEventListener('change', () => {
+  document.querySelectorAll('.notif-fields').forEach(el => el.classList.add('d-none'));
+  const f = document.getElementById('fields_' + ts.value);
+  if (f) f.classList.remove('d-none');
+});
+</script>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Job Templates{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2><i class="bi bi-file-earmark-code me-2 text-warning"></i>Job Templates</h2>
+  {% if current_user.is_operator %}
+  <a href="{{ url_for('templates.create') }}" class="btn btn-warning"><i class="bi bi-plus-lg me-1"></i>New Template</a>
+  {% endif %}
+</div>
+
+<div class="card border-secondary">
+  <div class="table-responsive">
+    <table class="table table-dark table-hover mb-0">
+      <thead>
+        <tr><th>Name</th><th>Project</th><th>Playbook</th><th>Inventory</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for tpl in templates %}
+        <tr>
+          <td><a href="{{ url_for('templates.detail', tpl_id=tpl.id) }}">{{ tpl.name }}</a></td>
+          <td class="text-muted small">{{ tpl.project.name }}</td>
+          <td><code class="small">{{ tpl.playbook }}</code></td>
+          <td class="text-muted small">{{ tpl.inventory.name }}</td>
+          <td class="text-end">
+            {% if current_user.is_operator %}
+            <form method="POST" action="{{ url_for('templates.launch', tpl_id=tpl.id) }}" class="d-inline">
+              <button class="btn btn-sm btn-success" title="Launch"><i class="bi bi-play-fill"></i></button>
+            </form>
+            <a href="{{ url_for('templates.edit', tpl_id=tpl.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+            <a href="{{ url_for('notifications.index', tpl_id=tpl.id) }}" class="btn btn-sm btn-outline-info" title="Notifications"><i class="bi bi-bell"></i></a>
+            <form method="POST" action="{{ url_for('templates.delete', tpl_id=tpl.id) }}" class="d-inline"
+                  onsubmit="return confirm('Delete template {{ tpl.name }}?')">
+              <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted">No templates yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
