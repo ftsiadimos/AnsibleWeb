@@ -21,6 +21,9 @@ APP_GROUP="${APP_GROUP:-ansibleweb}"
 VENV_DIR="${APP_DIR}/venv"
 PROJECTS_ROOT="${PROJECTS_ROOT:-/opt/ansibleweb/projects}"
 PYTHON_VERSION="3.11"
+PYTHON_CMD="python3"
+PYTHON_PKG="python3"
+PYTHON_DEVEL_PKG="python3-devel"
 
 #############################################################################
 # Helper Functions
@@ -67,12 +70,55 @@ check_command() {
     return 0
 }
 
+select_python_packages() {
+    # Prefer an installed or available Python 3.11+ interpreter.
+    if command -v python3 >/dev/null 2>&1; then
+        if python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3,11) else 1)' >/dev/null 2>&1; then
+            PYTHON_CMD="python3"
+            PYTHON_PKG="python3"
+            PYTHON_DEVEL_PKG="python3-devel"
+            return
+        fi
+    fi
+
+    for candidate in python3.14 python3.13 python3.12 python3.11 python3; do
+        if dnf list available "$candidate" >/dev/null 2>&1; then
+            PYTHON_CMD="$candidate"
+            if [[ "$candidate" == python3 ]]; then
+                PYTHON_PKG="python3"
+                PYTHON_DEVEL_PKG="python3-devel"
+            else
+                PYTHON_PKG="$candidate"
+                PYTHON_DEVEL_PKG="${candidate}-devel"
+            fi
+            return
+        fi
+    done
+
+    log_error "Unable to find Python 3.11 or newer on this system. Install Python 3.11+ manually or enable the appropriate repository."
+    exit 1
+}
+
+verify_python_version() {
+    if ! command -v "$PYTHON_CMD" >/dev/null 2>&1; then
+        log_error "Python interpreter '$PYTHON_CMD' is not available after installation."
+        exit 1
+    fi
+
+    if ! "$PYTHON_CMD" -c 'import sys; sys.exit(0 if sys.version_info >= (3,11) else 1)' >/dev/null 2>&1; then
+        log_error "Installed Python interpreter '$PYTHON_CMD' is not version 3.11 or newer."
+        exit 1
+    fi
+}
+
 #############################################################################
 # Installation Functions
 #############################################################################
 
 install_system_dependencies() {
     log_info "Installing system dependencies..."
+    
+    select_python_packages
     
     # Update package manager
     dnf update -y
@@ -82,9 +128,8 @@ install_system_dependencies() {
     
     # Install required packages
     dnf install -y \
-        python3.11 \
-        python3.11-devel \
-        python3.11-pip \
+        "$PYTHON_PKG" \
+        "$PYTHON_DEVEL_PKG" \
         git \
         redis \
         gcc \
@@ -141,7 +186,7 @@ setup_virtual_environment() {
         fi
     fi
     
-    python3.11 -m venv "$VENV_DIR"
+    "$PYTHON_CMD" -m venv "$VENV_DIR"
     chown -R "$APP_USER:$APP_GROUP" "$VENV_DIR"
     
     log_success "Virtual environment created"
@@ -149,6 +194,8 @@ setup_virtual_environment() {
 
 install_python_packages() {
     log_info "Installing Python packages..."
+    
+    verify_python_version
     
     # Activate venv and install requirements
     source "$VENV_DIR/bin/activate"
