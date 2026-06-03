@@ -284,7 +284,7 @@ Type=notify
 User=$APP_USER
 Group=$APP_GROUP
 WorkingDirectory=$APP_DIR
-Environment="PATH=$VENV_DIR/bin"
+Environment="PATH=$VENV_DIR/bin:/usr/local/bin:/usr/bin:/bin"
 EnvironmentFile=$APP_DIR/.env
 ExecStart=$VENV_DIR/bin/gunicorn --worker-class eventlet -w 1 --bind 0.0.0.0:5000 --timeout 300 run:app
 Restart=on-failure
@@ -308,8 +308,10 @@ Type=forking
 User=$APP_USER
 Group=$APP_GROUP
 WorkingDirectory=$APP_DIR
-Environment="PATH=$VENV_DIR/bin"
+Environment="PATH=$VENV_DIR/bin:/usr/local/bin:/usr/bin:/bin"
 EnvironmentFile=$APP_DIR/.env
+Environment="GIT_PYTHON_GIT_EXECUTABLE=/usr/bin/git"
+Environment="GIT_PYTHON_REFRESH=quiet"
 ExecStart=$VENV_DIR/bin/celery -A celery_worker.celery worker --loglevel=info --concurrency=4 --pidfile=$APP_DIR/celery-worker.pid --logfile=$APP_DIR/logs/celery-worker.log --detach
 ExecReload=/bin/kill -s HUP \$MAINPID
 ExecStop=/bin/kill -s TERM \$MAINPID
@@ -334,8 +336,10 @@ Type=simple
 User=$APP_USER
 Group=$APP_GROUP
 WorkingDirectory=$APP_DIR
-Environment="PATH=$VENV_DIR/bin"
+Environment="PATH=$VENV_DIR/bin:/usr/local/bin:/usr/bin:/bin"
 EnvironmentFile=$APP_DIR/.env
+Environment="GIT_PYTHON_GIT_EXECUTABLE=/usr/bin/git"
+Environment="GIT_PYTHON_REFRESH=quiet"
 ExecStart=$VENV_DIR/bin/celery -A celery_worker.celery beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler
 Restart=on-failure
 RestartSec=10
