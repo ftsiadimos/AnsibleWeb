@@ -48,11 +48,17 @@ def run_job(self, job_id: int):
     inv_file = None
     key_file = None
     vault_file = None
+    local_temp_dir = None
     extra_env = os.environ.copy()
     if not current_app.config.get("ANSIBLE_HOST_KEY_CHECKING", True):
         extra_env["ANSIBLE_HOST_KEY_CHECKING"] = "False"
 
     try:
+        # Set Ansible local temp directory to a safe writable path
+        local_temp_dir = tempfile.mkdtemp(prefix="ansible_local_temp_", dir="/tmp")
+        extra_env["ANSIBLE_LOCAL_TEMP"] = local_temp_dir
+        extra_env["ANSIBLE_REMOTE_TEMP"] = "/tmp"
+
         # --- Write inventory to temp file ---
         inv = tpl.inventory
         with tempfile.NamedTemporaryFile(
@@ -94,6 +100,7 @@ def run_job(self, job_id: int):
 
         proc = subprocess.Popen(
             cmd,
+            cwd=tpl.project.local_path,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             env=extra_env,
@@ -150,6 +157,8 @@ def run_job(self, job_id: int):
         for path in [inv_file, key_file, vault_file]:
             if path and os.path.exists(path):
                 os.unlink(path)
+        if local_temp_dir and os.path.isdir(local_temp_dir):
+            shutil.rmtree(local_temp_dir, ignore_errors=True)
 
 
 def _dispatch_notifications(tpl: JobTemplate, job: Job):
