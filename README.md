@@ -3,6 +3,8 @@
 A self-hosted Flask web application that mirrors the core functionality of Ansible Tower / AWX.  
 Run Ansible playbooks from Git repositories through a browser UI with live terminal output, job history, scheduling, encrypted credentials, RBAC, and a REST API.
 
+![AnsibleTower Screenshot](mis/image.png)
+
 ---
 
 ## Services Required
