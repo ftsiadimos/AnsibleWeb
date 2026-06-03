@@ -91,6 +91,18 @@ celery -A celery_worker.celery worker --loglevel=info             # Terminal 3
 celery -A celery_worker.celery beat   --loglevel=info             # Terminal 4
 ```
 
+## Installation Script
+
+The project includes `install.sh` as a convenience script for RHEL/CentOS systems. It can install required system packages, create a Python virtual environment, install Python dependencies, generate a `.env` file, and create systemd service units for Flask, Celery worker, and Celery beat.
+
+Run the script as root with:
+
+```bash
+sudo ./install.sh install
+```
+
+This script is optional; you can also set up the app manually using the commands above.
+
 ---
 
 ## Service Summary
