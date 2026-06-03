@@ -63,6 +63,15 @@ check_rhel() {
     fi
 }
 
+validate_app_dir() {
+    if [[ "$APP_DIR" == /root/* || "$APP_DIR" == /root ]]; then
+        log_error "Application directory '$APP_DIR' is under /root."
+        log_error "The service user cannot traverse /root, so ansibleweb.service will fail with CHDIR."
+        log_info "Move the project to a non-root location such as /opt/ansibleweb or set APP_DIR to a directory owned by the application user."
+        exit 1
+    fi
+}
+
 check_command() {
     if ! command -v "$1" &> /dev/null; then
         return 1
@@ -464,6 +473,7 @@ full_install() {
     
     check_root
     check_rhel
+    validate_app_dir
     
     install_system_dependencies
     create_app_user
