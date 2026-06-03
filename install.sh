@@ -131,14 +131,14 @@ install_system_dependencies() {
         "$PYTHON_PKG" \
         "$PYTHON_DEVEL_PKG" \
         git \
-        redis \
+        valkey \
         gcc \
         make \
         openssl-devel \
         libffi-devel \
         postgresql-devel \
         mariadb-devel \
-        ansible \
+        ansible-core \
         curl \
         wget
     
@@ -267,8 +267,8 @@ create_systemd_services() {
     cat > /etc/systemd/system/ansibleweb.service << EOF
 [Unit]
 Description=AnsibleWeb Flask Application
-After=network.target redis.service
-Requires=redis.service
+After=network.target valkey.service
+Requires=valkey.service
 
 [Service]
 Type=notify
@@ -291,8 +291,8 @@ EOF
     cat > /etc/systemd/system/ansibleweb-worker.service << EOF
 [Unit]
 Description=AnsibleWeb Celery Worker
-After=network.target redis.service
-Requires=redis.service
+After=network.target valkey.service
+Requires=valkey.service
 
 [Service]
 Type=forking
@@ -317,8 +317,8 @@ EOF
     cat > /etc/systemd/system/ansibleweb-beat.service << EOF
 [Unit]
 Description=AnsibleWeb Celery Beat Scheduler
-After=network.target redis.service
-Requires=redis.service
+After=network.target valkey.service
+Requires=valkey.service
 
 [Service]
 Type=simple
@@ -337,7 +337,7 @@ StandardError=journal
 WantedBy=multi-user.target
 EOF
     
-    # Redis Service (ensure it's configured)
+    # Valkey Service (ensure it's configured)
     systemctl daemon-reload
     
     log_success "Systemd service files created"
@@ -350,7 +350,7 @@ EOF
 enable_services() {
     log_info "Enabling services..."
     
-    systemctl enable redis.service
+    systemctl enable valkey.service
     systemctl enable ansibleweb.service
     systemctl enable ansibleweb-worker.service
     systemctl enable ansibleweb-beat.service
@@ -361,8 +361,8 @@ enable_services() {
 start_services() {
     log_info "Starting services..."
     
-    # Start Redis first
-    systemctl start redis.service
+    # Start Valkey first
+    systemctl start valkey.service
     sleep 2
     
     # Start Flask app
@@ -382,7 +382,7 @@ start_services() {
 restart_services() {
     log_info "Restarting services..."
     
-    systemctl restart redis.service
+    systemctl restart valkey.service
     sleep 2
     
     systemctl restart ansibleweb.service
@@ -402,7 +402,7 @@ stop_services() {
     systemctl stop ansibleweb-beat.service
     systemctl stop ansibleweb-worker.service
     systemctl stop ansibleweb.service
-    systemctl stop redis.service
+    systemctl stop valkey.service
     
     log_success "All services stopped"
 }
@@ -410,7 +410,7 @@ stop_services() {
 check_service_status() {
     log_info "Service Status:"
     echo ""
-    systemctl status redis.service --no-pager || true
+    systemctl status valkey.service --no-pager || true
     echo ""
     systemctl status ansibleweb.service --no-pager || true
     echo ""
