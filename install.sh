@@ -72,6 +72,18 @@ validate_app_dir() {
     fi
 }
 
+validate_projects_root() {
+    if [[ "$PROJECTS_ROOT" == /root/* || "$PROJECTS_ROOT" == /root ]]; then
+        log_error "PROJECTS_ROOT '$PROJECTS_ROOT' is under /root."
+        log_info "Use a non-root path such as /opt/ansibleweb/projects or /srv/ansibleweb/projects."
+        exit 1
+    fi
+    if [[ "$PROJECTS_ROOT" == /home/* ]]; then
+        log_warn "PROJECTS_ROOT '$PROJECTS_ROOT' is under /home."
+        log_warn "Ensure this path is owned by the application user or set PROJECTS_ROOT to a dedicated service directory."
+    fi
+}
+
 check_command() {
     if ! command -v "$1" &> /dev/null; then
         return 1
@@ -168,6 +180,8 @@ create_app_user() {
 setup_directories() {
     log_info "Setting up directories..."
     
+    validate_projects_root
+    
     # Create project directories
     mkdir -p "$PROJECTS_ROOT"
     mkdir -p "$APP_DIR/logs"
@@ -233,7 +247,7 @@ create_env_file() {
         fi
     fi
     
-    cat > "$APP_DIR/.env" << 'EOF'
+    cat > "$APP_DIR/.env" << EOF
 # Flask Configuration
 FLASK_ENV=production
 FLASK_APP=run.py
@@ -247,7 +261,7 @@ CELERY_BROKER_URL=redis://localhost:6379/0
 CELERY_RESULT_BACKEND=redis://localhost:6379/1
 
 # Projects Root
-PROJECTS_ROOT=/opt/ansibleweb/projects
+PROJECTS_ROOT=$PROJECTS_ROOT
 
 # Mail Configuration (optional)
 MAIL_SERVER=smtp.gmail.com
@@ -312,6 +326,7 @@ Environment="PATH=$VENV_DIR/bin:/usr/local/bin:/usr/bin:/bin"
 EnvironmentFile=$APP_DIR/.env
 Environment="GIT_PYTHON_GIT_EXECUTABLE=/usr/bin/git"
 Environment="GIT_PYTHON_REFRESH=quiet"
+PIDFile=$APP_DIR/celery-worker.pid
 ExecStart=$VENV_DIR/bin/celery -A celery_worker.celery worker --loglevel=info --concurrency=4 --pidfile=$APP_DIR/celery-worker.pid --logfile=$APP_DIR/logs/celery-worker.log --detach
 ExecReload=/bin/kill -s HUP \$MAINPID
 ExecStop=/bin/kill -s TERM \$MAINPID
@@ -340,7 +355,7 @@ Environment="PATH=$VENV_DIR/bin:/usr/local/bin:/usr/bin:/bin"
 EnvironmentFile=$APP_DIR/.env
 Environment="GIT_PYTHON_GIT_EXECUTABLE=/usr/bin/git"
 Environment="GIT_PYTHON_REFRESH=quiet"
-ExecStart=$VENV_DIR/bin/celery -A celery_worker.celery beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler
+ExecStart=$VENV_DIR/bin/celery -A celery_worker.celery beat --loglevel=info
 Restart=on-failure
 RestartSec=10
 StandardOutput=journal
@@ -478,6 +493,7 @@ full_install() {
     check_root
     check_rhel
     validate_app_dir
+    validate_projects_root
     
     install_system_dependencies
     create_app_user
