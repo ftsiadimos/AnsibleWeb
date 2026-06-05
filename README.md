@@ -174,3 +174,9 @@ curl -X POST http://localhost:5000/api/v1/projects/1/sync \
 | Email notifications | Flask-Mail |
 | Database | SQLite (default) — switchable to PostgreSQL/MySQL via `DATABASE_URL` |
 | Frontend | Bootstrap 5, Chart.js, xterm.js |
+
+## Contributing
+
+Feel free to collaborate on the project. It is still under development.
+
+
