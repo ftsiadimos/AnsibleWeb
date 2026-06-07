@@ -1,3 +1,21 @@
+# ⚠️ App Under Construction
+
+### 🚧 Current Status
+- **Development Stage:** Active Development
+- **Stability:** Unstable (may contain bugs)
+- **Data Persistence:** Not Guaranteed
+
+### 📌 Important Notes
+- This is a pre-release version for testing purposes only
+- Features may change without notice
+- No production data should be used with this version
+
+### 🤝 How to Help
+- Report issues: [GitHub Issues](https://github.com/yourusername/yourrepo/issues)
+- Contribute: [GitHub Repository](https://github.com/yourusername/yourrepo)
+- Follow progress: [Twitter/X](https://twitter.com/yourhandle)
+
+
 # AnsibleTower
 
 A self-hosted Flask web application that mirrors the core functionality of Ansible Tower / AWX.  
