@@ -11,9 +11,9 @@
 - No production data should be used with this version
 
 ### 🤝 How to Help
-- Report issues: [GitHub Issues](https://github.com/yourusername/yourrepo/issues)
-- Contribute: [GitHub Repository](https://github.com/yourusername/yourrepo)
-- Follow progress: [Twitter/X](https://twitter.com/yourhandle)
+- Report issues: [GitHub Issues](https://github.com/ftsiadimos/AnsibleWeb/issues)
+- Contribute: [GitHub Repository](https://github.com/ftsiadimos/AnsibleWeb)
+
 
 
 # AnsibleTower
