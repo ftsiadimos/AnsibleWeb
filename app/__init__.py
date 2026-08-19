@@ -1,6 +1,10 @@
 import os
-import eventlet
-eventlet.monkey_patch()
+
+# Only patch eventlet when running the Flask app directly (not when imported
+# by the Celery worker — eventlet.monkey_patch() breaks Celery's prefork pool).
+if os.environ.get("CELERY_WORKER") != "1":
+    import eventlet
+    eventlet.monkey_patch()
 
 from flask import Flask
 from app.config import config_map

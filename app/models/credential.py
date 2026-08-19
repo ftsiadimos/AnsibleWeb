@@ -1,7 +1,7 @@
 import json
 from datetime import datetime
 from flask import current_app
-from cryptography.fernet import Fernet
+from cryptography.fernet import Fernet, InvalidToken
 from app.extensions import db
 
 
@@ -47,7 +47,14 @@ class Credential(db.Model):
     def get_data(self) -> dict:
         """Decrypt and return the credential fields dict."""
         f = self._fernet()
-        return json.loads(f.decrypt(self.encrypted_data).decode())
+        try:
+            return json.loads(f.decrypt(self.encrypted_data).decode())
+        except InvalidToken:
+            raise RuntimeError(
+                f"Cannot decrypt credential '{self.name}': the ENCRYPTION_KEY "
+                "has changed since this credential was saved. Re-save the credential "
+                "to re-encrypt it with the current key."
+            )
 
     @property
     def type_label(self):

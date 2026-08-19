@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 import tempfile
 from datetime import datetime
@@ -70,7 +71,14 @@ def run_job(self, job_id: int):
         # --- Handle credential ---
         if tpl.credential_id:
             cred: Credential = tpl.credential
-            data = cred.get_data()
+            try:
+                data = cred.get_data()
+            except RuntimeError as e:
+                job.status = "failed"
+                job.message = str(e)
+                db.session.commit()
+                _emit_line(job_id, f"[Error] Credential decryption failed: {e}\r\n")
+                raise
             if cred.cred_type == "ssh_key":
                 with tempfile.NamedTemporaryFile(
                     mode="w", suffix=".pem", delete=False, prefix="at_key_"

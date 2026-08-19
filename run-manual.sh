@@ -30,7 +30,7 @@ sleep 3
 
 echo "=== Starting Celery worker ==="
 source .venv/bin/activate
-nohup celery -A celery_worker.celery worker --loglevel=info > celery_worker.log 2>&1 &
+CELERY_WORKER=1 nohup celery -A celery_worker.celery worker --loglevel=info > celery_worker.log 2>&1 &
 WORKER_PID=$!
 echo "Celery worker started with PID $WORKER_PID"
 
@@ -38,7 +38,7 @@ sleep 2
 
 echo "=== Starting Celery beat (scheduler) ==="
 source .venv/bin/activate
-nohup celery -A celery_worker.celery beat --loglevel=info > celery_beat.log 2>&1 &
+CELERY_WORKER=1 nohup celery -A celery_worker.celery beat --loglevel=info > celery_beat.log 2>&1 &
 BEAT_PID=$!
 echo "Celery beat started with PID $BEAT_PID"
 
