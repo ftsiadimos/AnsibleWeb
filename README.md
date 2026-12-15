@@ -1,26 +1,6 @@
-# ⚠️ App Under Construction
-
-### 🚧 Current Status
-- **Development Stage:** Active Development
-- **Stability:** Unstable (may contain bugs)
-- **Data Persistence:** Not Guaranteed
-
-### 📌 Important Notes
-- This is a pre-release version for testing purposes only
-- Features may change without notice
-- No production data should be used with this version
-
-### 🤝 How to Help
-- Report issues: [GitHub Issues](https://github.com/ftsiadimos/AnsibleWeb/issues)
-- Contribute: [GitHub Repository](https://github.com/ftsiadimos/AnsibleWeb)
-
-
-
----
-
 # AnsibleTower
 
-A self-hosted Flask web application that mirrors the core functionality of Ansible Tower / AWX.  
+A self-hosted web application that mirrors the core functionality of Ansible Tower / AWX.  
 Run Ansible playbooks from Git repositories through a browser UI with live terminal output, job history, scheduling, encrypted credentials, RBAC, and a REST API.
 
 ![AnsibleTower Screenshot](mis/image.png)
@@ -114,6 +94,46 @@ python run.py                                                     # Terminal 2
 CELERY_WORKER=1 celery -A celery_worker.celery worker --loglevel=info  # Terminal 3
 CELERY_WORKER=1 celery -A celery_worker.celery beat   --loglevel=info  # Terminal 4
 ```
+
+## Docker Compose Quick Start
+
+```bash
+# 1. Configure environment
+cp .env.example .env
+# Edit .env (at minimum: SECRET_KEY, ENCRYPTION_KEY, POSTGRES_PASSWORD)
+
+# 2. Build and start all services
+docker compose up -d --build
+
+# 3. Check status and logs
+docker compose ps
+docker compose logs -f web celery-worker
+```
+
+App URL: `http://localhost:1111`
+
+---
+
+## Docker Compose Uninstall (Remove Stack)
+
+Use the following commands when you want to fully remove the Docker deployment.
+
+```bash
+# Stop and remove containers + network
+docker compose down
+
+# Remove containers + network + named volumes (DB, Redis, projects data)
+docker compose down -v
+
+# Optional: also remove images built by this compose project
+docker compose down -v --rmi local
+
+# Optional: remove orphan containers if any exist
+docker compose down --remove-orphans
+```
+
+> **Warning:** `docker compose down -v` permanently deletes PostgreSQL, Redis, and
+> cloned projects data stored in compose volumes.
 
 ## Installation Script
 
