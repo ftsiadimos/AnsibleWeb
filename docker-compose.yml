@@ -1,0 +1,105 @@
+services:
+
+  web:
+    build: .
+    ports:
+      - "1111:1111"
+    env_file: .env
+    environment:
+      FLASK_ENV: production
+      SECRET_KEY: ${SECRET_KEY}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      DATABASE_URL: postgresql+psycopg2://ansibletower:${POSTGRES_PASSWORD}@postgres:5432/ansibletower
+      ANSIBLE_SSH_COMMON_ARGS: "-o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/tmp/ansible_known_hosts"
+      PROJECTS_ROOT: /app/projects
+    volumes:
+      - projects_data:/app/projects
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  celery-worker:
+    build: .
+    command: celery -A celery_worker.celery worker --loglevel=info
+    env_file: .env
+    environment:
+      CELERY_WORKER: "1"
+      FLASK_ENV: production
+      SECRET_KEY: ${SECRET_KEY}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      DATABASE_URL: postgresql+psycopg2://ansibletower:${POSTGRES_PASSWORD}@postgres:5432/ansibletower
+      ANSIBLE_SSH_COMMON_ARGS: "-o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/tmp/ansible_known_hosts"
+      PROJECTS_ROOT: /app/projects
+      GIT_SSH_COMMAND: "ssh -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/root/.ssh/known_hosts"
+      GIT_TERMINAL_PROMPT: "0"
+    volumes:
+      - projects_data:/app/projects
+      - ${HOME}/.ssh:/root/.ssh:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  celery-beat:
+    build: .
+    command: celery -A celery_worker.celery beat --loglevel=info
+    env_file: .env
+    environment:
+      CELERY_WORKER: "1"
+      FLASK_ENV: production
+      SECRET_KEY: ${SECRET_KEY}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      DATABASE_URL: postgresql+psycopg2://ansibletower:${POSTGRES_PASSWORD}@postgres:5432/ansibletower
+      ANSIBLE_SSH_COMMON_ARGS: "-o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/tmp/ansible_known_hosts"
+      PROJECTS_ROOT: /app/projects
+    volumes:
+      - projects_data:/app/projects
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ansibletower
+      POSTGRES_USER: ansibletower
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ansibletower -d ansibletower"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  projects_data:
+  redis_data:
+  postgres_data:

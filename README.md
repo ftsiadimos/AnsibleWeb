@@ -149,6 +149,7 @@ This script is optional; you can also set up the app manually using the commands
 | `DATABASE_URL` | SQLAlchemy DB URL (default: SQLite file `ansibletower.db`) |
 | `CELERY_BROKER_URL` | Redis URL for Celery broker (default: `redis://localhost:6379/0`) |
 | `CELERY_RESULT_BACKEND` | Redis URL for Celery results (default: `redis://localhost:6379/1`) |
+| `ANSIBLE_SSH_COMMON_ARGS` | SSH options for Ansible connections (default auto-accepts first-seen host keys in containers) |
 | `PROJECTS_ROOT` | Directory where Git repositories are cloned |
 | `MAIL_SERVER` | SMTP server for email notifications |
 | `ADMIN_USERNAME` | Username of the bootstrap admin (created on first run only) |

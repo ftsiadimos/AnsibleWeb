@@ -53,6 +53,9 @@ def run_job(self, job_id: int):
     extra_env = os.environ.copy()
     if not current_app.config.get("ANSIBLE_HOST_KEY_CHECKING", True):
         extra_env["ANSIBLE_HOST_KEY_CHECKING"] = "False"
+    ssh_common_args = (current_app.config.get("ANSIBLE_SSH_COMMON_ARGS") or "").strip()
+    if ssh_common_args:
+        extra_env["ANSIBLE_SSH_COMMON_ARGS"] = ssh_common_args
 
     try:
         # Set Ansible local temp directory to a safe writable path

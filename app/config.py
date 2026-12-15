@@ -39,6 +39,12 @@ class Config:
 
     # Ansible SSH host key checking
     ANSIBLE_HOST_KEY_CHECKING = os.environ.get("ANSIBLE_HOST_KEY_CHECKING", "true").lower() == "true"
+    # Accept new host keys automatically and store them in a writable location
+    # inside the container. Changed/forged keys are still rejected.
+    ANSIBLE_SSH_COMMON_ARGS = os.environ.get(
+        "ANSIBLE_SSH_COMMON_ARGS",
+        "-o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/tmp/ansible_known_hosts",
+    )
 
     # JWT
     JWT_SECRET_KEY = os.environ.get("SECRET_KEY") or "dev-insecure-key"
