@@ -24,6 +24,27 @@ class Job(db.Model):
         return None
 
     @property
+    def is_stale_pending(self) -> bool:
+        """True when a pending job was never picked up by the worker.
+
+        A healthy worker flips jobs to "running" within seconds, so a pending
+        job older than 2 minutes means the broker/worker pipeline is broken
+        (e.g. Redis down or Celery worker not running).
+        """
+        if self.status != "pending":
+            return False
+        created = self.created_at
+        if created is None:
+            return True
+        age = datetime.utcnow() - created
+        return age.total_seconds() > 120
+
+    @property
+    def effective_status(self) -> str:
+        """Status shown in the UI, accounting for stale pending jobs."""
+        return "failed" if self.is_stale_pending else self.status
+
+    @property
     def status_badge_class(self):
         return {
             "pending": "secondary",

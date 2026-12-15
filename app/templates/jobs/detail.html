@@ -4,7 +4,12 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h2>
     <i class="bi bi-play-circle me-2 text-warning"></i>Job #{{ job.id }}
+    {% if job.is_stale_pending %}
+    <span class="badge bg-danger ms-2 fs-6" id="status-badge" title="Job was never picked up by the worker — Redis or the Celery worker may be down">failed</span>
+    <span class="badge bg-warning text-dark ms-1"><i class="bi bi-exclamation-triangle"></i> worker unreachable</span>
+    {% else %}
     <span class="badge bg-{{ job.status_badge_class }} ms-2 fs-6" id="status-badge">{{ job.status }}</span>
+    {% endif %}
   </h2>
   <div class="d-flex gap-2">
     {% if job.status in ('running','pending') and current_user.is_operator %}
@@ -47,7 +52,8 @@
 {% block extra_scripts %}
 <script>
 const JOB_ID = {{ job.id }};
-const JOB_STATUS = "{{ job.status }}";
+const JOB_STATUS = "{{ job.effective_status }}";
+const JOB_HAS_TASK_ID = {{ (job.celery_task_id is not none) | tojson }};
 const EXISTING_OUTPUT = {{ job.output | tojson }};
 
 // Init xterm
@@ -76,7 +82,114 @@ function setStatus(s) {
 
 // Only open socket if job is active
 if (JOB_STATUS === 'running' || JOB_STATUS === 'pending') {
-  const socket = io('/jobs', { transports: ['websocket'] });
+  const STALE_PENDING_MS = 2 * 60 * 1000; // pending > 2 min => worker unreachable
+
+  function markWorkerUnreachable() {
+    setStatus('failed');
+    statusBadge.className = 'badge ms-2 fs-6 bg-danger';
+    statusBadge.title = 'Job was never picked up by the worker — Redis or the Celery worker may be down';
+    connBadge.textContent = 'worker/broker unreachable';
+    connBadge.className = 'badge bg-warning text-dark';
+  }
+
+  // If a pending job stays pending too long, show it as failed instead of
+  // hanging on "pending" forever.
+  let staleTimer = null;
+  if (JOB_STATUS === 'pending') {
+    const createdAt = new Date('{{ job.created_at.isoformat() }}Z');
+    const ageMs = Date.now() - createdAt.getTime();
+    const remaining = Math.max(0, STALE_PENDING_MS - ageMs);
+    staleTimer = setTimeout(markWorkerUnreachable, remaining + 1000);
+  }
+
+  // Periodically verify the task broker is reachable so operators see when
+  // Redis / the Celery worker pipeline is down.
+  async function checkBroker() {
+    try {
+      const res = await fetch('{{ url_for("jobs.worker_status") }}', { headers: { 'Accept': 'application/json' } });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data.pipeline_ok && (JOB_STATUS === 'pending' || JOB_STATUS === 'running')) {
+        if (data.error) {
+          statusBadge.title = 'Task pipeline error: ' + data.error;
+        }
+        markWorkerUnreachable();
+      }
+    } catch (e) { /* ignore */ }
+  }
+  checkBroker();
+  setInterval(checkBroker, 30000);
+
+  let pollTimer = null;
+  let lastOutputLength = EXISTING_OUTPUT ? EXISTING_OUTPUT.length : 0;
+  const searchParams = new URLSearchParams(window.location.search);
+  const shouldAutostart = searchParams.get('autostart') === '1';
+
+  async function enqueueJobIfNeeded() {
+    if (JOB_STATUS !== 'pending' || JOB_HAS_TASK_ID || !shouldAutostart) {
+      return;
+    }
+
+    connBadge.textContent = 'queueing…';
+    connBadge.className = 'badge bg-info text-dark';
+    try {
+      const res = await fetch('{{ url_for("jobs.enqueue", job_id=job.id) }}', {
+        method: 'POST',
+        headers: { 'Accept': 'application/json' },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        const err = data.error || ('enqueue failed with HTTP ' + res.status);
+        statusBadge.title = 'Task enqueue failed: ' + err;
+        markWorkerUnreachable();
+      }
+    } catch (e) {
+      statusBadge.title = 'Task enqueue failed: ' + e;
+      markWorkerUnreachable();
+    }
+  }
+  enqueueJobIfNeeded();
+
+  async function pollOutput() {
+    try {
+      const res = await fetch('{{ url_for("jobs.output", job_id=job.id) }}', {
+        headers: { 'Accept': 'application/json' },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const output = data.output || '';
+      if (output.length > lastOutputLength) {
+        term.write(output.slice(lastOutputLength));
+        lastOutputLength = output.length;
+      }
+      if (!['pending', 'running'].includes(data.status)) {
+        setStatus(data.status);
+        connBadge.textContent = 'finished';
+        connBadge.className = 'badge bg-secondary';
+        clearInterval(pollTimer);
+        pollTimer = null;
+        setTimeout(() => location.reload(), 1200);
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  function startPollingFallback(reason) {
+    if (reason) {
+      statusBadge.title = reason;
+    }
+    if (pollTimer) return;
+    connBadge.textContent = 'polling fallback';
+    connBadge.className = 'badge bg-warning text-dark';
+    pollOutput();
+    pollTimer = setInterval(pollOutput, 2000);
+  }
+
+  // Keep output fresh even when websocket is connected but event delivery is
+  // degraded (cross-process/socket upgrade edge cases).
+  pollOutput();
+  pollTimer = setInterval(pollOutput, 2000);
+
+  const socket = io('/jobs');
 
   socket.on('connect', () => {
     connBadge.textContent = 'live';
@@ -85,15 +198,28 @@ if (JOB_STATUS === 'running' || JOB_STATUS === 'pending') {
   });
 
   socket.on('disconnect', () => {
-    connBadge.textContent = 'disconnected';
-    connBadge.className = 'badge bg-secondary';
+    if (staleTimer === null || statusBadge.textContent !== 'failed') {
+      connBadge.textContent = 'disconnected';
+      connBadge.className = 'badge bg-secondary';
+    }
+  });
+
+  socket.on('connect_error', (err) => {
+    const message = (err && err.message) ? err.message : 'Socket connection failed';
+    startPollingFallback(
+      'Live WebSocket output is unavailable. Start the app with "python run.py" (eventlet server). Error: ' + message
+    );
   });
 
   socket.on('job_output', (data) => {
     term.write(data.line);
+    if (data.line) {
+      lastOutputLength += data.line.length;
+    }
   });
 
   socket.on('job_done', (data) => {
+    if (staleTimer) clearTimeout(staleTimer);
     setStatus(data.status);
     connBadge.textContent = 'finished';
     connBadge.className = 'badge bg-secondary';

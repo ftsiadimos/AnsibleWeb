@@ -58,6 +58,10 @@ python run.py
 Access at: `http://localhost:5000`  
 Default login: `admin / admin` (created automatically on first run).
 
+> **Important:** Do not start the app with `flask run` for this project.  
+> `flask run` uses Werkzeug, which does not provide the eventlet Socket.IO
+> server required for WebSocket live output.
+
 ---
 
 ### 3. Celery Worker
@@ -72,7 +76,7 @@ Without the worker, launching a job or syncing a project will create the databas
 **Start (in a separate terminal):**
 ```bash
 source .venv/bin/activate.fish
-celery -A celery_worker.celery worker --loglevel=info
+CELERY_WORKER=1 celery -A celery_worker.celery worker --loglevel=info
 ```
 
 ---
@@ -84,7 +88,7 @@ celery -A celery_worker.celery worker --loglevel=info
 **Start (in a separate terminal):**
 ```bash
 source .venv/bin/activate.fish
-celery -A celery_worker.celery beat --loglevel=info
+CELERY_WORKER=1 celery -A celery_worker.celery beat --loglevel=info
 ```
 
 ---
@@ -107,8 +111,8 @@ python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().
 # 3. Start all services (four separate terminals)
 redis-server                                                      # Terminal 1
 python run.py                                                     # Terminal 2
-celery -A celery_worker.celery worker --loglevel=info             # Terminal 3
-celery -A celery_worker.celery beat   --loglevel=info             # Terminal 4
+CELERY_WORKER=1 celery -A celery_worker.celery worker --loglevel=info  # Terminal 3
+CELERY_WORKER=1 celery -A celery_worker.celery beat   --loglevel=info  # Terminal 4
 ```
 
 ## Installation Script
@@ -131,8 +135,8 @@ This script is optional; you can also set up the app manually using the commands
 |---|---|---|
 | **Redis** | `redis-server` | All background jobs (broker + result store) |
 | **Flask** | `python run.py` | Web UI, REST API, WebSocket live output |
-| **Celery Worker** | `celery -A celery_worker.celery worker` | Running playbooks, Git syncs, notifications |
-| **Celery Beat** | `celery -A celery_worker.celery beat` | Scheduled / automatic job execution |
+| **Celery Worker** | `CELERY_WORKER=1 celery -A celery_worker.celery worker` | Running playbooks, Git syncs, notifications |
+| **Celery Beat** | `CELERY_WORKER=1 celery -A celery_worker.celery beat` | Scheduled / automatic job execution |
 
 ---
 

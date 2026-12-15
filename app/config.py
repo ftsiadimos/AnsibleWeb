@@ -25,6 +25,10 @@ class Config:
     )
     CELERY_BEAT_SCHEDULE_FILENAME = "/tmp/celerybeat-schedule"
 
+    # Broker (Redis) connectivity — fail fast instead of hanging when Redis is down
+    CELERY_BROKER_TIMEOUT = int(os.environ.get("CELERY_BROKER_TIMEOUT", "5"))
+    CELERY_BROKER_MAX_RETRIES = int(os.environ.get("CELERY_BROKER_MAX_RETRIES", "3"))
+
     # Flask-Mail
     MAIL_SERVER = os.environ.get("MAIL_SERVER", "localhost")
     MAIL_PORT = int(os.environ.get("MAIL_PORT") or 587)

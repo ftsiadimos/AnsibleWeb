@@ -30,8 +30,20 @@ def tick_schedules():
                 )
                 db.session.add(job)
                 db.session.flush()
-                task = run_job.delay(job.id)
-                job.celery_task_id = task.id
+                try:
+                    task = run_job.delay(job.id)
+                except Exception as exc:
+                    # Broker unreachable — don't leave the job stuck in "pending"
+                    from flask import current_app
+                    current_app.logger.exception(
+                        "Failed to enqueue scheduled job #%s", job.id
+                    )
+                    job.status = "failed"
+                    job.output = (job.output or "") + (
+                        f"\r\n[AnsibleTower ERROR] Could not queue the job — task broker unavailable: {exc}"
+                    )
+                else:
+                    job.celery_task_id = task.id
                 sched.last_run_at = now
                 db.session.commit()
         except Exception:

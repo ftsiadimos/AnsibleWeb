@@ -24,7 +24,14 @@
         <tr>
           <td><a href="{{ url_for('jobs.detail', job_id=job.id) }}">#{{ job.id }}</a></td>
           <td>{{ job.template.name }}</td>
+          {% if job.is_stale_pending %}
+          <td title="Job was never picked up by the worker — Redis or the Celery worker may be down">
+            <span class="badge bg-danger" title="Never picked up by a worker — check that Redis and the Celery worker are running">failed</span>
+            <small class="text-warning ms-1"><i class="bi bi-exclamation-triangle"></i> worker unreachable</small>
+          </td>
+          {% else %}
           <td><span class="badge bg-{{ job.status_badge_class }}">{{ job.status }}</span></td>
+          {% endif %}
           <td>{{ job.launched_by_user.username if job.launched_by_user else 'Scheduler' }}</td>
           <td>{{ job.started_at.strftime('%Y-%m-%d %H:%M') if job.started_at else '—' }}</td>
           <td>{{ job.duration or '—' }}</td>

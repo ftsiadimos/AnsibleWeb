@@ -21,11 +21,30 @@ def init_celery(app, celery_instance):
         broker_url=app.config["CELERY_BROKER_URL"],
         result_backend=app.config["CELERY_RESULT_BACKEND"],
         beat_schedule_filename=app.config.get("CELERY_BEAT_SCHEDULE_FILENAME"),
+        # Fail fast on publish from web/API requests; do not block retries
+        # while users wait on the "Launch" request.
+        task_publish_retry=False,
+        task_publish_retry_policy={"max_retries": 0},
         task_serializer="json",
         result_serializer="json",
         accept_content=["json"],
         timezone="UTC",
         enable_utc=True,
+        # Fail fast when the broker (Redis) is unreachable instead of hanging
+        # forever — otherwise jobs stay "pending" with no error.
+        broker_transport_options={
+            "max_retries": app.config.get("CELERY_BROKER_MAX_RETRIES", 3),
+            "interval_start": 0,
+            "interval_step": 1,
+            "interval_max": 2,
+        },
+        result_backend_transport_options={
+            "retry_policy": {
+                "timeout": app.config.get("CELERY_BROKER_TIMEOUT", 5)
+            }
+        },
+        broker_connection_timeout=app.config.get("CELERY_BROKER_TIMEOUT", 5),
+        broker_connection_retry_on_startup=True,
     )
 
     class ContextTask(celery_instance.Task):

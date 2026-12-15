@@ -4,6 +4,13 @@ Celery worker entry point.
 Start worker:   celery -A celery_worker.celery worker --loglevel=info
 Start beat:     celery -A celery_worker.celery beat --loglevel=info
 """
+import os
+
+# Mark this process as a Celery runtime before importing app factory.
+# app/__init__.py uses this flag to skip eventlet monkey_patch, which breaks
+# Celery's prefork worker model and can leave jobs stuck in "pending".
+os.environ.setdefault("CELERY_WORKER", "1")
+
 from app import create_app
 from app.extensions import celery
 

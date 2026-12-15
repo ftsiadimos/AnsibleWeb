@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, current_app, jsonify, request
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from app.models import Job, JobTemplate, User
 from app.extensions import db
@@ -60,7 +60,36 @@ def launch_job():
     job = Job(template_id=tpl.id, status="pending", launched_by_id=user_id)
     db.session.add(job)
     db.session.commit()
-    task = run_job.delay(job.id)
+
+    # Fast broker check: return quickly instead of hanging request when Redis
+    # is unreachable or broker host is misconfigured.
+    from app.extensions import celery
+    try:
+        conn = celery.connection()
+        conn.ensure_connection(max_retries=0, timeout=2)
+        conn.release()
+    except Exception as exc:
+        current_app.logger.exception("Task pipeline unavailable before enqueue for job #%s", job.id)
+        job.status = "failed"
+        job.output = (job.output or "") + (
+            f"\r\n[AnsibleTower ERROR] Could not queue the job — task broker unavailable: {exc}"
+        )
+        db.session.commit()
+        return jsonify({"error": f"task broker unavailable: {exc}"}), 503
+
+    # If the broker (Redis) is unreachable, fail the job immediately instead of
+    # leaving it stuck in "pending" forever.
+    try:
+        task = run_job.delay(job.id)
+    except Exception as exc:
+        current_app.logger.exception("Failed to enqueue job #%s", job.id)
+        job.status = "failed"
+        job.output = (job.output or "") + (
+            f"\r\n[AnsibleTower ERROR] Could not queue the job — task broker unavailable: {exc}"
+        )
+        db.session.commit()
+        return jsonify({"error": f"task broker unavailable: {exc}"}), 503
+
     job.celery_task_id = task.id
     db.session.commit()
     return jsonify(_job_dict(job)), 202

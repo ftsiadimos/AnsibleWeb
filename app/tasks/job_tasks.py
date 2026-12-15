@@ -10,7 +10,7 @@ from app.models import Job, JobTemplate, Credential, Inventory, Project, Notific
 
 
 def _emit_line(job_id, line):
-    """Emit a single output line via SocketIO and append to the Job record."""
+    """Emit a single output line via SocketIO."""
     socketio.emit("job_output", {"line": line}, room=f"job:{job_id}", namespace="/jobs")
 
 
@@ -117,8 +117,16 @@ def run_job(self, job_id: int):
         )
 
         output_lines = []
+        output_buffer = []
         for i, line in enumerate(iter(proc.stdout.readline, "")):
             output_lines.append(line)
+            output_buffer.append(line)
+            if len(output_buffer) >= 20:
+                # Persist incremental output so polling clients see progress
+                # without manual page refresh.
+                job.output = (job.output or "") + "".join(output_buffer)
+                output_buffer = []
+                db.session.commit()
             # Check for cancellation every 20 lines to avoid per-line DB round-trips
             if i % 20 == 0:
                 db.session.expire(job)
@@ -132,9 +140,12 @@ def run_job(self, job_id: int):
         exit_code = proc.returncode
 
         job = Job.query.get(job_id)  # re-fetch after possible cancel
+        if output_buffer:
+            job.output = (job.output or "") + "".join(output_buffer)
         if job.status != "cancelled":
             job.status = "success" if exit_code == 0 else "failed"
         job.exit_code = exit_code
+        # Keep final output consistent even if incremental writes happened.
         job.output = "".join(output_lines)
         job.finished_at = datetime.utcnow()
         db.session.commit()
@@ -150,6 +161,10 @@ def run_job(self, job_id: int):
             _dispatch_notifications(tpl, job)
 
     except Exception as exc:
+        # Broker unreachable at startup — the task never actually ran, so
+        # don't retry (a retry would just re-queue into a dead broker and
+        # leave the job stuck in "pending"). Fail it immediately instead.
+        self.ignore_result = True
         job = Job.query.get(job_id)
         if job:
             job.status = "failed"

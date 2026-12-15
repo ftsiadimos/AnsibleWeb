@@ -3,7 +3,6 @@ from flask_login import login_required, current_user
 from app.extensions import db
 from app.models import JobTemplate, Project, Inventory, Credential, Job
 from app.decorators import operator_required
-from app.tasks.job_tasks import run_job
 
 templates_bp = Blueprint("templates", __name__, url_prefix="/templates")
 
@@ -126,8 +125,8 @@ def launch(tpl_id):
     )
     db.session.add(job)
     db.session.commit()
-    task = run_job.delay(job.id)
-    job.celery_task_id = task.id
-    db.session.commit()
+    # Redirect immediately so operators see the live job page without waiting
+    # on broker connectivity from this request. The detail page enqueues
+    # asynchronously and shows clear errors if the pipeline is down.
     flash(f"Job #{job.id} launched.", "success")
-    return redirect(url_for("jobs.detail", job_id=job.id))
+    return redirect(url_for("jobs.detail", job_id=job.id, autostart=1))
