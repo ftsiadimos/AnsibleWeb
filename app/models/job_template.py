@@ -27,17 +27,27 @@ class JobTemplate(db.Model):
 
     @property
     def extra_vars(self):
+        return self.parse_extra_vars(self.extra_vars_raw)
+
+    @staticmethod
+    def parse_extra_vars(raw):
         try:
-            return json.loads(self.extra_vars_raw or "{}")
-        except (json.JSONDecodeError, TypeError):
-            return {}
+            value = json.loads(raw or "{}")
+        except (json.JSONDecodeError, TypeError) as exc:
+            raise ValueError(
+                f"Extra Variables contains invalid JSON: {exc.msg}"
+                if isinstance(exc, json.JSONDecodeError)
+                else "Extra Variables must be valid JSON."
+            ) from exc
+        if not isinstance(value, dict):
+            raise ValueError("Extra Variables must be a JSON object enclosed in braces.")
+        return value
 
     @extra_vars.setter
     def extra_vars(self, value):
-        if isinstance(value, dict):
-            self.extra_vars_raw = json.dumps(value)
-        else:
-            self.extra_vars_raw = value or "{}"
+        if not isinstance(value, dict):
+            raise ValueError("Extra Variables must be a JSON object enclosed in braces.")
+        self.extra_vars_raw = json.dumps(value)
 
     def __repr__(self):
         return f"<JobTemplate {self.name}>"

@@ -114,6 +114,43 @@ App URL: `http://localhost:1111`
 
 ---
 
+## Job Template Extra Variables
+
+In **Job Templates**, enter extra variables as a valid JSON object. Both property
+names and string values must use double quotes.
+
+Single package:
+
+```json
+{"packages": "nginx"}
+```
+
+Multiple packages:
+
+```json
+{"packages": ["nginx", "curl", "git"]}
+```
+
+Mixed variable types:
+
+```json
+{
+  "packages": ["nginx", "curl"],
+  "service_state": "started",
+  "http_port": 8080,
+  "enable_firewall": true
+}
+```
+
+These values are passed to `ansible-playbook` through `--extra-vars` and can be
+referenced in a playbook with normal Jinja syntax, for example
+`name: "{{ packages }}"`.
+
+Invalid JSON such as `{"packages": nginx}` is rejected because the string value
+must be written as `"nginx"`.
+
+---
+
 ## Docker Compose Uninstall (Remove Stack)
 
 Use the following commands when you want to fully remove the Docker deployment.

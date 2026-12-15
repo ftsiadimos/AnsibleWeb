@@ -52,8 +52,14 @@
         </select>
       </div>
       <div class="mb-3">
-        <label class="form-label">Extra Variables (JSON)</label>
-        <textarea name="extra_vars" class="form-control font-monospace" rows="4">{{ template.extra_vars_raw if template else '{}' }}</textarea>
+        <label class="form-label" for="extra_vars">Extra Variables (JSON)</label>
+        <textarea id="extra_vars" name="extra_vars" class="form-control font-monospace"
+                  rows="4" spellcheck="false" autocomplete="off" autocapitalize="off"
+                  aria-describedby="extra_vars_help">{{ template.extra_vars_raw if template else '{}' }}</textarea>
+        <div id="extra_vars_help" class="form-text">
+          Use valid JSON with quoted string values, for example:
+          <code>{"packages": "nginx"}</code>.
+        </div>
       </div>
       <div class="row mb-3">
         <div class="col-md-4">
@@ -92,7 +98,21 @@
 (function() {
   const projSel = document.getElementById('project_select');
   const pbSel   = document.getElementById('playbook_select');
+  const extraVars = document.getElementById('extra_vars');
   const currentPb = {{ (template.playbook if template else '')|tojson }};
+
+  function validateExtraVars() {
+    try {
+      const value = JSON.parse(extraVars.value || '{}');
+      const valid = value !== null && !Array.isArray(value) && typeof value === 'object';
+      extraVars.setCustomValidity(valid ? '' : 'Extra Variables must be a JSON object enclosed in braces.');
+    } catch (error) {
+      extraVars.setCustomValidity('Invalid JSON. String values must be enclosed in double quotes.');
+    }
+  }
+
+  extraVars.addEventListener('input', validateExtraVars);
+  validateExtraVars();
 
   function loadPlaybooks(projectId) {
     pbSel.innerHTML = '<option value="">— loading… —</option>';
