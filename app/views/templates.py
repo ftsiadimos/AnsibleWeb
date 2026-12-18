@@ -26,6 +26,7 @@ def create():
         playbook = request.form.get("playbook", "").strip()
         inventory_id = request.form.get("inventory_id", type=int)
         credential_id = request.form.get("credential_id", type=int) or None
+        target_limit = request.form.get("target_limit", "").strip()
         extra_vars_raw = request.form.get("extra_vars", "{}").strip()
         verbosity = request.form.get("verbosity", 0, type=int)
         become = bool(request.form.get("become"))
@@ -48,6 +49,7 @@ def create():
                     playbook=playbook,
                     inventory_id=inventory_id,
                     credential_id=credential_id,
+                    target_limit=target_limit,
                     extra_vars_raw=extra_vars_raw,
                     verbosity=verbosity,
                     become=become,
@@ -90,6 +92,7 @@ def edit(tpl_id):
         playbook = request.form.get("playbook", tpl.playbook).strip()
         inventory_id = request.form.get("inventory_id", tpl.inventory_id, type=int)
         credential_id = request.form.get("credential_id", type=int) or None
+        target_limit = request.form.get("target_limit", "").strip()
         extra_vars_raw = request.form.get("extra_vars", "{}").strip()
         verbosity = request.form.get("verbosity", 0, type=int)
         become = bool(request.form.get("become"))
@@ -111,6 +114,7 @@ def edit(tpl_id):
                 tpl.playbook = playbook
                 tpl.inventory_id = inventory_id
                 tpl.credential_id = credential_id
+                tpl.target_limit = target_limit
                 tpl.extra_vars_raw = extra_vars_raw
                 tpl.verbosity = verbosity
                 tpl.become = become

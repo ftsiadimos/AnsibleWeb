@@ -1,4 +1,4 @@
-// AnsibleTower — main JS (global utilities, auto-dismiss alerts)
+// Ansible Lighthouse — main JS (global utilities, auto-dismiss alerts)
 
 document.addEventListener('DOMContentLoaded', () => {
   // Auto-dismiss flash messages after 5 seconds

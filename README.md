@@ -1,15 +1,15 @@
-# AnsibleTower
+# Ansible Lighthouse
 
 A self-hosted web application that mirrors the core functionality of Ansible Tower / AWX.  
 Run Ansible playbooks from Git repositories through a browser UI with live terminal output, job history, scheduling, encrypted credentials, RBAC, and a REST API.
 
-![AnsibleTower Screenshot](mis/image.png)
+![Ansible Lighthouse Screenshot](mis/image.png)
 
 ---
 
 ## Services Required
 
-AnsibleTower depends on **four processes** that must all be running at the same time.
+Ansible Lighthouse depends on **four processes** that must all be running at the same time.
 
 ### 1. Redis
 
@@ -115,6 +115,32 @@ App URL: `http://localhost:1111`
 ---
 
 ## Job Template Extra Variables
+
+## Job Template Target Selection
+
+When creating or editing a Job Template, you can choose where to run the playbook:
+
+- all hosts in the selected inventory
+- one or multiple host groups
+- one or multiple hosts
+- a custom Ansible limit expression
+
+The selected target is applied through `ansible-playbook --limit`.
+
+## Satellite / Foreman Host Sync
+
+Use the **Satellite Sync** tab in the left menu to import host groups and hosts from a Red Hat Satellite / Foreman server API.
+
+- Provide the Satellite/Foreman base URL, API username/password, and target inventory name.
+- You can save the URL, username, password (encrypted), SSL option, inventory name, and sync options to reuse them on the next sync.
+- The app fetches `/api/hostgroups` and `/api/hosts`, then builds an Ansible inventory with:
+  - `[all]` hosts
+  - one section per host group
+  - parent/child group relationships when available
+- Optional sync behavior:
+  - include host IP as `ansible_host`
+  - include basic host facts as host variables
+- If the inventory exists, it is updated; otherwise a new one is created.
 
 In **Job Templates**, enter extra variables as a valid JSON object. Both property
 names and string values must use double quotes.

@@ -8,6 +8,8 @@ from app.views.jobs import jobs_bp
 from app.views.schedules import schedules_bp
 from app.views.notifications import notifications_bp
 from app.views.users import users_bp
+from app.views.satellite_sync import satellite_sync_bp
+from app.views.about import about_bp
 
 __all__ = [
     "auth_bp",
@@ -20,4 +22,6 @@ __all__ = [
     "schedules_bp",
     "notifications_bp",
     "users_bp",
+    "satellite_sync_bp",
+    "about_bp",
 ]

@@ -1,12 +1,7 @@
 import os
 
-# Only patch eventlet when running the Flask app directly (not when imported
-# by the Celery worker — eventlet.monkey_patch() breaks Celery's prefork pool).
-if os.environ.get("CELERY_WORKER") != "1":
-    import eventlet
-    eventlet.monkey_patch()
-
 from flask import Flask
+from sqlalchemy import inspect, text
 from app.config import config_map
 from app.extensions import db, login_manager, socketio, mail, jwt, celery, init_celery
 
@@ -56,14 +51,14 @@ def create_app(config_name=None):
     from app.views import (
         auth_bp, dashboard_bp, projects_bp, inventories_bp,
         credentials_bp, templates_bp, jobs_bp, schedules_bp,
-        notifications_bp, users_bp,
+        notifications_bp, users_bp, satellite_sync_bp, about_bp,
     )
     from app.api.v1 import api_auth_bp, api_jobs_bp, api_projects_bp, api_templates_bp
 
     for bp in [
         auth_bp, dashboard_bp, projects_bp, inventories_bp,
         credentials_bp, templates_bp, jobs_bp, schedules_bp,
-        notifications_bp, users_bp,
+        notifications_bp, users_bp, satellite_sync_bp, about_bp,
         api_auth_bp, api_jobs_bp, api_projects_bp, api_templates_bp,
     ]:
         app.register_blueprint(bp)
@@ -74,6 +69,7 @@ def create_app(config_name=None):
     # Bootstrap admin user on first run
     with app.app_context():
         db.create_all()
+        _ensure_schema_updates()
         _bootstrap_admin(app)
 
     return app
@@ -91,6 +87,31 @@ def _bootstrap_admin(app):
         db.session.add(admin)
         db.session.commit()
         print(
-            f"[AnsibleTower] Created admin user: {app.config['ADMIN_USERNAME']} "
+            f"[Ansible Lighthouse] Created admin user: {app.config['ADMIN_USERNAME']} "
             f"(password: {app.config['ADMIN_PASSWORD']})"
         )
+
+
+def _ensure_schema_updates():
+    """Apply lightweight schema updates for existing databases without migrations."""
+    with db.engine.begin() as conn:
+        inspector = inspect(conn)
+        table_names = set(inspector.get_table_names())
+
+        if "job_templates" in table_names:
+            columns = {col["name"] for col in inspector.get_columns("job_templates")}
+            if "target_limit" not in columns:
+                conn.execute(
+                    text("ALTER TABLE job_templates ADD COLUMN target_limit VARCHAR(255) DEFAULT ''")
+                )
+
+        if "satellite_sync_settings" in table_names:
+            columns = {col["name"] for col in inspector.get_columns("satellite_sync_settings")}
+            if "include_host_ip" not in columns:
+                conn.execute(
+                    text("ALTER TABLE satellite_sync_settings ADD COLUMN include_host_ip BOOLEAN DEFAULT 0")
+                )
+            if "sync_host_facts" not in columns:
+                conn.execute(
+                    text("ALTER TABLE satellite_sync_settings ADD COLUMN sync_host_facts BOOLEAN DEFAULT 0")
+                )

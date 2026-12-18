@@ -14,6 +14,7 @@ def _tpl_dict(t):
         "playbook": t.playbook,
         "inventory_id": t.inventory_id,
         "credential_id": t.credential_id,
+        "target_limit": t.target_limit,
         "verbosity": t.verbosity,
         "become": t.become,
     }

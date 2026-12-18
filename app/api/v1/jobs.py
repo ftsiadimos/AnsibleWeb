@@ -72,7 +72,7 @@ def launch_job():
         current_app.logger.exception("Task pipeline unavailable before enqueue for job #%s", job.id)
         job.status = "failed"
         job.output = (job.output or "") + (
-            f"\r\n[AnsibleTower ERROR] Could not queue the job — task broker unavailable: {exc}"
+            f"\r\n[Ansible Lighthouse ERROR] Could not queue the job — task broker unavailable: {exc}"
         )
         db.session.commit()
         return jsonify({"error": f"task broker unavailable: {exc}"}), 503
@@ -85,7 +85,7 @@ def launch_job():
         current_app.logger.exception("Failed to enqueue job #%s", job.id)
         job.status = "failed"
         job.output = (job.output or "") + (
-            f"\r\n[AnsibleTower ERROR] Could not queue the job — task broker unavailable: {exc}"
+            f"\r\n[Ansible Lighthouse ERROR] Could not queue the job — task broker unavailable: {exc}"
         )
         db.session.commit()
         return jsonify({"error": f"task broker unavailable: {exc}"}), 503

@@ -40,7 +40,7 @@ def tick_schedules():
                     )
                     job.status = "failed"
                     job.output = (job.output or "") + (
-                        f"\r\n[AnsibleTower ERROR] Could not queue the job — task broker unavailable: {exc}"
+                        f"\r\n[Ansible Lighthouse ERROR] Could not queue the job — task broker unavailable: {exc}"
                     )
                 else:
                     job.celery_task_id = task.id

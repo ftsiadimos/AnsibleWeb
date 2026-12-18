@@ -70,7 +70,7 @@ def enqueue(job_id):
         current_app.logger.exception("Failed to enqueue job #%s", job.id)
         job.status = "failed"
         job.output = (job.output or "") + (
-            f"\r\n[AnsibleTower ERROR] Could not queue the job — task broker unavailable: {exc}"
+            f"\r\n[Ansible Lighthouse ERROR] Could not queue the job — task broker unavailable: {exc}"
         )
         job.finished_at = datetime.utcnow()
         db.session.commit()

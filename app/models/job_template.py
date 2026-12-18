@@ -13,6 +13,7 @@ class JobTemplate(db.Model):
     playbook = db.Column(db.String(256), nullable=False)
     inventory_id = db.Column(db.Integer, db.ForeignKey("inventories.id"), nullable=False)
     credential_id = db.Column(db.Integer, db.ForeignKey("credentials.id"), nullable=True)
+    target_limit = db.Column(db.String(255), default="")
     extra_vars_raw = db.Column(db.Text, default="{}")  # stored as JSON string
     verbosity = db.Column(db.Integer, default=0)  # 0-4
     become = db.Column(db.Boolean, default=False)

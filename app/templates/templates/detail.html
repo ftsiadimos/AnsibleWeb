@@ -24,6 +24,7 @@
           <dt class="col-5">Project</dt><dd class="col-7">{{ template.project.name }}</dd>
           <dt class="col-5">Playbook</dt><dd class="col-7"><code>{{ template.playbook }}</code></dd>
           <dt class="col-5">Inventory</dt><dd class="col-7">{{ template.inventory.name }}</dd>
+          <dt class="col-5">Run On</dt><dd class="col-7">{{ template.target_limit or 'All hosts' }}</dd>
           <dt class="col-5">Credential</dt><dd class="col-7">{{ template.credential.name if template.credential else '—' }}</dd>
           <dt class="col-5">Verbosity</dt><dd class="col-7">{{ template.verbosity }}</dd>
           <dt class="col-5">Become</dt><dd class="col-7">{{ 'Yes' if template.become else 'No' }}</dd>

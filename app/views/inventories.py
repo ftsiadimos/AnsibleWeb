@@ -1,10 +1,45 @@
-from flask import Blueprint, render_template, redirect, url_for, flash, request
+from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify
 from flask_login import login_required
 from app.extensions import db
 from app.models import Inventory
 from app.decorators import operator_required
 
 inventories_bp = Blueprint("inventories", __name__, url_prefix="/inventories")
+
+
+def _extract_inventory_targets(content: str):
+    groups = set()
+    hosts = set()
+    current_section_kind = "group"
+
+    for raw_line in (content or "").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or line.startswith(";"):
+            continue
+
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1].strip()
+            if not section:
+                continue
+            section_parts = section.split(":", 1)
+            group_name = section_parts[0].strip()
+            current_section_kind = section_parts[1].strip().lower() if len(section_parts) == 2 else "group"
+            if group_name and group_name.lower() != "all":
+                groups.add(group_name)
+            continue
+
+        name = line.split()[0].strip()
+        if not name or name.startswith("["):
+            continue
+
+        if current_section_kind == "children":
+            groups.add(name)
+            continue
+        if current_section_kind == "vars":
+            continue
+        hosts.add(name)
+
+    return sorted(groups), sorted(hosts)
 
 
 @inventories_bp.route("/")
@@ -60,3 +95,11 @@ def delete(inv_id):
     db.session.commit()
     flash(f"Inventory '{inv.name}' deleted.", "success")
     return redirect(url_for("inventories.index"))
+
+
+@inventories_bp.route("/<int:inv_id>/targets")
+@login_required
+def targets(inv_id):
+    inv = Inventory.query.get_or_404(inv_id)
+    groups, hosts = _extract_inventory_targets(inv.content)
+    return jsonify({"groups": groups, "hosts": hosts})

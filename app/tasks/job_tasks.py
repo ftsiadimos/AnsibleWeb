@@ -29,6 +29,8 @@ def _build_ansible_cmd(tpl: JobTemplate, inv_file: str, extra_env: dict) -> list
     if tpl.extra_vars:
         import json
         cmd += ["--extra-vars", json.dumps(tpl.extra_vars)]
+    if tpl.target_limit and tpl.target_limit.strip():
+        cmd += ["--limit", tpl.target_limit.strip()]
     if "VAULT_PASSWORD_FILE" in extra_env:
         cmd += ["--vault-password-file", extra_env.pop("VAULT_PASSWORD_FILE")]
     return cmd
@@ -43,7 +45,7 @@ def run_job(self, job_id: int):
     job.status = "running"
     job.started_at = datetime.utcnow()
     db.session.commit()
-    _emit_line(job_id, f"[AnsibleTower] Job #{job_id} started at {job.started_at.isoformat()}Z\r\n")
+    _emit_line(job_id, f"[Ansible Lighthouse] Job #{job_id} started at {job.started_at.isoformat()}Z\r\n")
 
     tpl = job.template
     inv_file = None
@@ -107,7 +109,8 @@ def run_job(self, job_id: int):
                 extra_env["VAULT_PASSWORD_FILE"] = vault_file
 
         cmd = _build_ansible_cmd(tpl, inv_file, extra_env)
-        _emit_line(job_id, f"[AnsibleTower] Running: {' '.join(cmd)}\r\n")
+        command_line = f"[Ansible Lighthouse] Running: {' '.join(cmd)}\r\n"
+        _emit_line(job_id, command_line)
 
         proc = subprocess.Popen(
             cmd,
@@ -119,7 +122,7 @@ def run_job(self, job_id: int):
             bufsize=1,
         )
 
-        output_lines = []
+        output_lines = [command_line]
         output_buffer = []
         for i, line in enumerate(iter(proc.stdout.readline, "")):
             output_lines.append(line)
@@ -155,7 +158,7 @@ def run_job(self, job_id: int):
 
         _emit_line(
             job_id,
-            f"\r\n[AnsibleTower] Job finished with status: {job.status} (exit code {exit_code})\r\n",
+            f"\r\n[Ansible Lighthouse] Job finished with status: {job.status} (exit code {exit_code})\r\n",
         )
         socketio.emit("job_done", {"status": job.status, "exit_code": exit_code}, room=f"job:{job_id}", namespace="/jobs")
 
@@ -171,10 +174,10 @@ def run_job(self, job_id: int):
         job = Job.query.get(job_id)
         if job:
             job.status = "failed"
-            job.output = (job.output or "") + f"\r\n[AnsibleTower ERROR] {exc}"
+            job.output = (job.output or "") + f"\r\n[Ansible Lighthouse ERROR] {exc}"
             job.finished_at = datetime.utcnow()
             db.session.commit()
-        _emit_line(job_id, f"[AnsibleTower ERROR] {exc}\r\n")
+        _emit_line(job_id, f"[Ansible Lighthouse ERROR] {exc}\r\n")
         socketio.emit("job_done", {"status": "failed", "exit_code": -1}, room=f"job:{job_id}", namespace="/jobs")
         raise
 
@@ -204,7 +207,7 @@ def _dispatch_notifications(tpl: JobTemplate, job: Job):
             if notif.notif_type == "email":
                 recipients = [r.strip() for r in cfg.get("recipients", "").split(",") if r.strip()]
                 if recipients:
-                    subject = f"[AnsibleTower] Job #{job.id} {job.status.upper()}: {tpl.name}"
+                    subject = f"[Ansible Lighthouse] Job #{job.id} {job.status.upper()}: {tpl.name}"
                     body = (
                         f"Job #{job.id} for template '{tpl.name}' finished with status: {job.status}\n"
                         f"Duration: {job.duration}\n"

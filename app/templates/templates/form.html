@@ -35,12 +35,29 @@
       </div>
       <div class="mb-3">
         <label class="form-label">Inventory *</label>
-        <select name="inventory_id" class="form-select" required>
+        <select name="inventory_id" id="inventory_select" class="form-select" required>
           <option value="">— select inventory —</option>
           {% for inv in inventories %}
           <option value="{{ inv.id }}" {% if template and template.inventory_id == inv.id %}selected{% endif %}>{{ inv.name }}</option>
           {% endfor %}
         </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Run Hosts / Groups</label>
+        <input type="hidden" name="target_limit" id="target_limit" value="{{ template.target_limit if template else '' }}">
+        <select id="target_type" class="form-select mb-2">
+          <option value="all">All hosts in inventory</option>
+          <option value="multi">Selected groups and/or hosts</option>
+          <option value="custom">Custom Ansible limit expression</option>
+        </select>
+        <select id="target_group" class="form-select mb-2 d-none" multiple size="6">
+        </select>
+        <select id="target_host" class="form-select mb-2 d-none" multiple size="8">
+        </select>
+        <input type="text" id="target_custom" class="form-control d-none" placeholder="example: webservers:&prod or host1,host2">
+        <div class="form-text">
+          This maps to <code>ansible-playbook --limit</code>. For multi-select, hold Ctrl/Cmd while clicking.
+        </div>
       </div>
       <div class="mb-3">
         <label class="form-label">Credential</label>
@@ -98,8 +115,18 @@
 (function() {
   const projSel = document.getElementById('project_select');
   const pbSel   = document.getElementById('playbook_select');
+  const invSel  = document.getElementById('inventory_select');
   const extraVars = document.getElementById('extra_vars');
+  const targetLimitInput = document.getElementById('target_limit');
+  const targetTypeSelect = document.getElementById('target_type');
+  const targetGroupSelect = document.getElementById('target_group');
+  const targetHostSelect = document.getElementById('target_host');
+  const targetCustomInput = document.getElementById('target_custom');
   const currentPb = {{ (template.playbook if template else '')|tojson }};
+  const initialTargetLimit = {{ (template.target_limit if template else '')|tojson }};
+  let inventoryGroups = [];
+  let inventoryHosts = [];
+  let initialTargetApplied = false;
 
   function validateExtraVars() {
     try {
@@ -137,10 +164,143 @@
       });
   }
 
+  function setTargetMode(mode) {
+    targetGroupSelect.classList.add('d-none');
+    targetHostSelect.classList.add('d-none');
+    targetCustomInput.classList.add('d-none');
+    if (mode === 'multi') {
+      targetGroupSelect.classList.remove('d-none');
+      targetHostSelect.classList.remove('d-none');
+    }
+    if (mode === 'custom') targetCustomInput.classList.remove('d-none');
+  }
+
+  function fillSelect(selectEl, values, placeholder) {
+    selectEl.innerHTML = '';
+    if (!selectEl.multiple) {
+      const empty = document.createElement('option');
+      empty.value = '';
+      empty.textContent = placeholder;
+      selectEl.appendChild(empty);
+    }
+    values.forEach(value => {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = value;
+      selectEl.appendChild(option);
+    });
+  }
+
+  function applyInitialTargetSelection() {
+    if (initialTargetApplied) return;
+    initialTargetApplied = true;
+
+    if (!initialTargetLimit) {
+      targetTypeSelect.value = 'all';
+      setTargetMode('all');
+      return;
+    }
+
+    if (!initialTargetLimit.includes(':') && !initialTargetLimit.includes('&') && !initialTargetLimit.includes('!')) {
+      const items = initialTargetLimit
+        .split(',')
+        .map(v => v.trim())
+        .filter(Boolean);
+      if (items.length) {
+        targetTypeSelect.value = 'multi';
+        items.forEach(item => {
+          const groupOpt = Array.from(targetGroupSelect.options).find(o => o.value === item);
+          const hostOpt = Array.from(targetHostSelect.options).find(o => o.value === item);
+          if (groupOpt) groupOpt.selected = true;
+          if (hostOpt) hostOpt.selected = true;
+        });
+        setTargetMode('multi');
+        return;
+      }
+    }
+
+    if (inventoryGroups.includes(initialTargetLimit) || inventoryHosts.includes(initialTargetLimit)) {
+      targetTypeSelect.value = 'multi';
+      const groupOpt = Array.from(targetGroupSelect.options).find(o => o.value === initialTargetLimit);
+      const hostOpt = Array.from(targetHostSelect.options).find(o => o.value === initialTargetLimit);
+      if (groupOpt) groupOpt.selected = true;
+      if (hostOpt) hostOpt.selected = true;
+      setTargetMode('multi');
+      return;
+    }
+
+    targetTypeSelect.value = 'custom';
+    targetCustomInput.value = initialTargetLimit;
+    setTargetMode('custom');
+  }
+
+  function loadInventoryTargets(inventoryId) {
+    fillSelect(targetGroupSelect, [], '— select group —');
+    fillSelect(targetHostSelect, [], '— select host —');
+    inventoryGroups = [];
+    inventoryHosts = [];
+
+    if (!inventoryId) {
+      targetTypeSelect.value = 'all';
+      setTargetMode('all');
+      return;
+    }
+
+    fetch('/inventories/' + inventoryId + '/targets')
+      .then(r => r.json())
+      .then(data => {
+        inventoryGroups = Array.isArray(data.groups) ? data.groups : [];
+        inventoryHosts = Array.isArray(data.hosts) ? data.hosts : [];
+        fillSelect(targetGroupSelect, inventoryGroups, '— select group —');
+        fillSelect(targetHostSelect, inventoryHosts, '— select host —');
+        applyInitialTargetSelection();
+      })
+      .catch(() => {
+        targetTypeSelect.value = 'all';
+        setTargetMode('all');
+      });
+  }
+
+  function updateTargetLimitBeforeSubmit() {
+    const mode = targetTypeSelect.value;
+    if (mode === 'all') {
+      targetLimitInput.value = '';
+      return true;
+    }
+    if (mode === 'multi') {
+      const selectedGroups = Array.from(targetGroupSelect.selectedOptions).map(o => o.value).filter(Boolean);
+      const selectedHosts = Array.from(targetHostSelect.selectedOptions).map(o => o.value).filter(Boolean);
+      const parts = [...selectedGroups, ...selectedHosts];
+      if (parts.length === 0) {
+        targetGroupSelect.setCustomValidity('Select at least one group or host.');
+        targetGroupSelect.reportValidity();
+        return false;
+      }
+      targetGroupSelect.setCustomValidity('');
+      targetLimitInput.value = parts.join(',');
+      return true;
+    }
+    targetLimitInput.value = targetCustomInput.value.trim();
+    return true;
+  }
+
   projSel.addEventListener('change', () => loadPlaybooks(projSel.value));
+  invSel.addEventListener('change', () => loadInventoryTargets(invSel.value));
+  targetTypeSelect.addEventListener('change', () => setTargetMode(targetTypeSelect.value));
+  document.querySelector('form').addEventListener('submit', (e) => {
+    if (!updateTargetLimitBeforeSubmit()) {
+      e.preventDefault();
+    }
+  });
 
   // Auto-load on page open if a project is already selected
   if (projSel.value) loadPlaybooks(projSel.value);
+  setTargetMode(targetTypeSelect.value);
+  if (invSel.value) {
+    loadInventoryTargets(invSel.value);
+  } else {
+    applyInitialTargetSelection();
+  }
 })();
 </script>
 {% endblock %}
