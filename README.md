@@ -142,6 +142,28 @@ Use the **Satellite Sync** tab in the left menu to import host groups and hosts 
   - include basic host facts as host variables
 - If the inventory exists, it is updated; otherwise a new one is created.
 
+## Settings Backup & Restore
+
+Operators can open **Profile** and use **App Settings Backup** to:
+
+- download a JSON backup of:
+  - Projects
+  - Inventories
+  - Credentials
+  - Satellite Sync settings (including saved password)
+  - Job Templates
+  - Schedules
+- restore a previously exported backup JSON
+
+Restore behavior:
+
+- existing records are updated by name (templates use name + project)
+- missing records are created when dependencies exist
+- entries with missing dependencies or invalid data are skipped
+
+> **Security warning:** backup files contain sensitive credential data and Satellite passwords.
+> Store and transfer them securely.
+
 In **Job Templates**, enter extra variables as a valid JSON object. Both property
 names and string values must use double quotes.
 
