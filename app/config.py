@@ -63,6 +63,9 @@ class Config:
     ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD") or "admin"
     ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL") or "admin@example.com"
 
+    # Job history retention
+    JOB_HISTORY_LIMIT = int(os.environ.get("JOB_HISTORY_LIMIT") or 500)
+
 
 class DevelopmentConfig(Config):
     DEBUG = True

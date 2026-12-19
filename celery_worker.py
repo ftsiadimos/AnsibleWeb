@@ -21,6 +21,7 @@ from app.extensions import celery
 import app.tasks.job_tasks   # noqa: F401
 import app.tasks.project_tasks  # noqa: F401
 import app.tasks.scheduler   # noqa: F401
+import app.tasks.workflow_tasks  # noqa: F401
 
 app = create_app()
 app.app_context().push()

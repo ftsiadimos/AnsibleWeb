@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if workflow else 'New' }} Workflow{% endblock %}
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-diagram-3 me-2 text-warning"></i>{{ 'Edit' if workflow else 'New' }} Workflow</h2>
+
+<div class="card border-secondary" style="max-width:900px;">
+  <div class="card-body">
+    <form method="POST" id="workflow-form">
+      <div class="mb-3">
+        <label class="form-label">Name *</label>
+        <input type="text" name="name" class="form-control" value="{{ workflow.name if workflow else '' }}" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Description</label>
+        <input type="text" name="description" class="form-control" value="{{ workflow.description if workflow else '' }}">
+      </div>
+      <div class="mb-3 form-check">
+        <input type="checkbox" class="form-check-input" id="stop_on_failure" name="stop_on_failure"
+               {% if workflow is none or workflow.stop_on_failure %}checked{% endif %}>
+        <label class="form-check-label" for="stop_on_failure">
+          Stop workflow on first failed step
+        </label>
+      </div>
+
+      <h5 class="mt-4">Stages</h5>
+      <p class="text-muted small mb-3">
+        Use the same stage number to run many job templates in parallel. Stages run in ascending order.
+      </p>
+      <p class="text-muted small mb-3">
+        Variable passing: in job template Extra Variables you can reference <code>{{ "{{ workflow.variable_name }}" }}</code>.
+        A job can export variables for next stages by printing:
+        <code>WORKFLOW_EXPORT_JSON: {"my_var":"value"}</code>
+      </p>
+
+      <div id="steps-container" class="d-flex flex-column gap-2">
+        {% if workflow %}
+          {% for step in steps %}
+          <div class="card border-secondary step-row">
+            <div class="card-body py-2">
+              <div class="row g-2 align-items-center">
+                <div class="col-md-2">
+                  <label class="form-label small mb-1">Stage</label>
+                  <input type="number" min="1" name="stage_order" class="form-control" value="{{ step.step_order }}" required>
+                </div>
+                <div class="col-md-5">
+                  <label class="form-label small mb-1">Job Template</label>
+                  <select name="job_template_id" class="form-select" required>
+                    <option value="">— select template —</option>
+                    {% for tpl in templates %}
+                    <option value="{{ tpl.id }}" {% if step.job_template_id == tpl.id %}selected{% endif %}>{{ tpl.name }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label small mb-1">On Failure</label>
+                  <select name="on_failure" class="form-select">
+                    <option value="stop" {% if step.on_failure == 'stop' %}selected{% endif %}>Stop</option>
+                    <option value="continue" {% if step.on_failure == 'continue' %}selected{% endif %}>Continue</option>
+                  </select>
+                </div>
+                <div class="col-md-2 d-flex gap-1 justify-content-end">
+                  <button type="button" class="btn btn-sm btn-outline-secondary move-up" title="Move up"><i class="bi bi-arrow-up"></i></button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary move-down" title="Move down"><i class="bi bi-arrow-down"></i></button>
+                  <button type="button" class="btn btn-sm btn-outline-danger remove-step" title="Remove"><i class="bi bi-trash"></i></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        {% endif %}
+      </div>
+
+      <div class="mt-3">
+        <button type="button" class="btn btn-outline-info" id="add-step">
+          <i class="bi bi-plus-lg me-1"></i>Add Step
+        </button>
+      </div>
+
+      <div class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn btn-warning">Save</button>
+        <a href="{{ url_for('workflows.index') }}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+  const templates = {{ templates | map(attribute='id') | list | tojson }};
+  const templateLabels = {
+    {% for tpl in templates %}
+    "{{ tpl.id }}": {{ tpl.name | tojson }}{% if not loop.last %},{% endif %}
+    {% endfor %}
+  };
+  const stepsContainer = document.getElementById('steps-container');
+  const addStepBtn = document.getElementById('add-step');
+  const stopOnFailure = document.getElementById('stop_on_failure');
+
+  function makeTemplateOptions(selectedValue) {
+    const options = ['<option value="">— select template —</option>'];
+    templates.forEach(id => {
+      const selected = String(selectedValue) === String(id) ? ' selected' : '';
+      options.push('<option value="' + id + '"' + selected + '>' + templateLabels[id] + '</option>');
+    });
+    return options.join('');
+  }
+
+  function currentFailureDefault() {
+    return stopOnFailure.checked ? 'stop' : 'continue';
+  }
+
+  function createStepRow(selectedTemplateId = '', onFailure = currentFailureDefault()) {
+    const row = document.createElement('div');
+    row.className = 'card border-secondary step-row';
+    row.innerHTML = `
+      <div class="card-body py-2">
+        <div class="row g-2 align-items-center">
+          <div class="col-md-2">
+            <label class="form-label small mb-1">Stage</label>
+            <input type="number" min="1" name="stage_order" class="form-control" value="${stepsContainer.children.length + 1}" required>
+          </div>
+          <div class="col-md-5">
+            <label class="form-label small mb-1">Job Template</label>
+            <select name="job_template_id" class="form-select" required>
+              ${makeTemplateOptions(selectedTemplateId)}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small mb-1">On Failure</label>
+            <select name="on_failure" class="form-select">
+              <option value="stop"${onFailure === 'stop' ? ' selected' : ''}>Stop</option>
+              <option value="continue"${onFailure === 'continue' ? ' selected' : ''}>Continue</option>
+            </select>
+          </div>
+          <div class="col-md-2 d-flex gap-1 justify-content-end">
+            <button type="button" class="btn btn-sm btn-outline-secondary move-up" title="Move up"><i class="bi bi-arrow-up"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary move-down" title="Move down"><i class="bi bi-arrow-down"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-danger remove-step" title="Remove"><i class="bi bi-trash"></i></button>
+          </div>
+        </div>
+      </div>
+    `;
+    return row;
+  }
+
+  function moveRow(row, direction) {
+    if (direction === 'up' && row.previousElementSibling) {
+      stepsContainer.insertBefore(row, row.previousElementSibling);
+    }
+    if (direction === 'down' && row.nextElementSibling) {
+      stepsContainer.insertBefore(row.nextElementSibling, row);
+    }
+  }
+
+  addStepBtn.addEventListener('click', () => {
+    stepsContainer.appendChild(createStepRow());
+  });
+
+  stepsContainer.addEventListener('click', (event) => {
+    const row = event.target.closest('.step-row');
+    if (!row) return;
+    if (event.target.closest('.remove-step')) row.remove();
+    if (event.target.closest('.move-up')) moveRow(row, 'up');
+    if (event.target.closest('.move-down')) moveRow(row, 'down');
+  });
+
+  if (!stepsContainer.children.length) {
+    stepsContainer.appendChild(createStepRow());
+  }
+})();
+</script>
+{% endblock %}

@@ -7,6 +7,8 @@ from app.models.job import Job
 from app.models.schedule import Schedule
 from app.models.notification import Notification
 from app.models.satellite_sync_setting import SatelliteSyncSetting
+from app.models.workflow_template import WorkflowTemplate, WorkflowStep, WorkflowRun
+from app.models.app_setting import AppSetting
 
 __all__ = [
     "User",
@@ -18,4 +20,8 @@ __all__ = [
     "Schedule",
     "Notification",
     "SatelliteSyncSetting",
+    "WorkflowTemplate",
+    "WorkflowStep",
+    "WorkflowRun",
+    "AppSetting",
 ]

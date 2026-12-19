@@ -1,10 +1,12 @@
 import json
 
-from flask import Blueprint, render_template, redirect, url_for, flash, request
+from flask import Blueprint, current_app, render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
+from sqlalchemy import or_
 from app.extensions import db
 from app.models import JobTemplate, Project, Inventory, Credential, Job
 from app.decorators import operator_required
+from app.services.job_history import get_job_history_limit, prune_job_history
 
 templates_bp = Blueprint("templates", __name__, url_prefix="/templates")
 
@@ -12,8 +14,43 @@ templates_bp = Blueprint("templates", __name__, url_prefix="/templates")
 @templates_bp.route("/")
 @login_required
 def index():
-    templates = JobTemplate.query.order_by(JobTemplate.name).all()
-    return render_template("templates/index.html", templates=templates)
+    search_query = request.args.get("q", "").strip()
+    per_page_raw = (request.args.get("per_page", "10") or "10").strip().lower()
+    if per_page_raw not in {"10", "15", "20", "all"}:
+        per_page_raw = "10"
+    selected_per_page = per_page_raw
+    page = 1 if selected_per_page == "all" else request.args.get("page", 1, type=int)
+
+    query = JobTemplate.query.join(Project).join(Inventory)
+    if search_query:
+        like = f"%{search_query}%"
+        query = query.filter(
+            or_(
+                JobTemplate.name.ilike(like),
+                JobTemplate.description.ilike(like),
+                JobTemplate.playbook.ilike(like),
+                Project.name.ilike(like),
+                Inventory.name.ilike(like),
+            )
+        )
+    ordered_query = query.order_by(JobTemplate.name)
+    if selected_per_page == "all":
+        total_rows = ordered_query.count()
+        pagination = ordered_query.paginate(
+            page=1, per_page=max(total_rows, 1), error_out=False
+        )
+    else:
+        pagination = ordered_query.paginate(
+            page=page, per_page=int(selected_per_page), error_out=False
+        )
+
+    return render_template(
+        "templates/index.html",
+        templates=pagination.items,
+        pagination=pagination,
+        search_query=search_query,
+        selected_per_page=selected_per_page,
+    )
 
 
 @templates_bp.route("/new", methods=["GET", "POST"])
@@ -164,6 +201,7 @@ def launch(tpl_id):
     )
     db.session.add(job)
     db.session.commit()
+    prune_job_history(get_job_history_limit(current_app.config.get("JOB_HISTORY_LIMIT", 500)))
     # Redirect immediately so operators see the live job page without waiting
     # on broker connectivity from this request. The detail page enqueues
     # asynchronously and shows clear errors if the pipeline is down.

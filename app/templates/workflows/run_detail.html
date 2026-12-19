@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Workflow Run #{{ run.id }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2>
+    <i class="bi bi-diagram-3 me-2 text-warning"></i>Workflow Run #{{ run.id }}
+    <span class="badge bg-{{ run.status_badge_class }} ms-2 fs-6">{{ run.status }}</span>
+  </h2>
+  <div class="d-flex gap-2">
+    {% if run.status in ('pending', 'running') and current_user.is_operator %}
+    <form method="POST" action="{{ url_for('workflows.cancel_run', run_id=run.id) }}">
+      <button class="btn btn-outline-warning"><i class="bi bi-stop-circle me-1"></i>Cancel</button>
+    </form>
+    {% endif %}
+    <a href="{{ url_for('workflows.detail', workflow_id=run.workflow_template_id) }}" class="btn btn-outline-secondary">← Workflow</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="card border-secondary">
+      <div class="card-body">
+        <dl class="row mb-0 small">
+          <dt class="col-5">Workflow</dt><dd class="col-7"><a href="{{ url_for('workflows.detail', workflow_id=run.workflow_template.id) }}">{{ run.workflow_template.name }}</a></dd>
+          <dt class="col-5">Launched By</dt><dd class="col-7">{{ run.launched_by_user.username if run.launched_by_user else 'System' }}</dd>
+          <dt class="col-5">Started</dt><dd class="col-7">{{ run.started_at.strftime('%Y-%m-%d %H:%M:%S') if run.started_at else '—' }}</dd>
+          <dt class="col-5">Finished</dt><dd class="col-7">{{ run.finished_at.strftime('%Y-%m-%d %H:%M:%S') if run.finished_at else '—' }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card border-secondary mb-4">
+  <div class="card-header">Workflow Output</div>
+  <div class="card-body">
+    <pre class="mb-0 small" style="white-space:pre-wrap;">{{ run.output or 'No output yet.' }}</pre>
+  </div>
+</div>
+
+<div class="card border-secondary mb-4">
+  <div class="card-header">Workflow Variables (Current Context)</div>
+  <div class="card-body">
+    <pre class="mb-0 small" style="white-space:pre-wrap;">{{ run.context_vars_raw or '{}' }}</pre>
+  </div>
+</div>
+
+<div class="card border-secondary">
+  <div class="card-header">Jobs Created by this Run</div>
+  <div class="table-responsive">
+    <table class="table table-dark table-hover mb-0">
+      <thead>
+        <tr><th>#</th><th>Stage</th><th>Template</th><th>Status</th><th>Started</th><th>Duration</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for job in jobs %}
+        <tr>
+          <td><a href="{{ url_for('jobs.detail', job_id=job.id) }}">#{{ job.id }}</a></td>
+          <td>{{ job.workflow_step.step_order if job.workflow_step else '—' }}</td>
+          <td>{{ job.template.name }}</td>
+          <td><span class="badge bg-{{ job.status_badge_class }}">{{ job.status }}</span></td>
+          <td>{{ job.started_at.strftime('%Y-%m-%d %H:%M') if job.started_at else '—' }}</td>
+          <td>{{ job.duration or '—' }}</td>
+          <td><a href="{{ url_for('jobs.detail', job_id=job.id) }}" class="btn btn-sm btn-outline-secondary">View</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted">No jobs created yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

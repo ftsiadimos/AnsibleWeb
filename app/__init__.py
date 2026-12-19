@@ -51,14 +51,14 @@ def create_app(config_name=None):
     from app.views import (
         auth_bp, dashboard_bp, projects_bp, inventories_bp,
         credentials_bp, templates_bp, jobs_bp, schedules_bp,
-        notifications_bp, users_bp, satellite_sync_bp, about_bp,
+        notifications_bp, users_bp, satellite_sync_bp, about_bp, workflows_bp,
     )
     from app.api.v1 import api_auth_bp, api_jobs_bp, api_projects_bp, api_templates_bp
 
     for bp in [
         auth_bp, dashboard_bp, projects_bp, inventories_bp,
         credentials_bp, templates_bp, jobs_bp, schedules_bp,
-        notifications_bp, users_bp, satellite_sync_bp, about_bp,
+        notifications_bp, users_bp, satellite_sync_bp, about_bp, workflows_bp,
         api_auth_bp, api_jobs_bp, api_projects_bp, api_templates_bp,
     ]:
         app.register_blueprint(bp)
@@ -115,3 +115,17 @@ def _ensure_schema_updates():
                 conn.execute(
                     text("ALTER TABLE satellite_sync_settings ADD COLUMN sync_host_facts BOOLEAN DEFAULT 0")
                 )
+
+        if "jobs" in table_names:
+            columns = {col["name"] for col in inspector.get_columns("jobs")}
+            if "workflow_run_id" not in columns:
+                conn.execute(text("ALTER TABLE jobs ADD COLUMN workflow_run_id INTEGER"))
+            if "workflow_step_id" not in columns:
+                conn.execute(text("ALTER TABLE jobs ADD COLUMN workflow_step_id INTEGER"))
+            if "extra_vars_override_raw" not in columns:
+                conn.execute(text("ALTER TABLE jobs ADD COLUMN extra_vars_override_raw TEXT"))
+
+        if "workflow_runs" in table_names:
+            columns = {col["name"] for col in inspector.get_columns("workflow_runs")}
+            if "context_vars_raw" not in columns:
+                conn.execute(text("ALTER TABLE workflow_runs ADD COLUMN context_vars_raw TEXT DEFAULT '{}'"))

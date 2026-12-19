@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Workflows{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2><i class="bi bi-diagram-3 me-2 text-warning"></i>Workflows</h2>
+  {% if current_user.is_operator %}
+  <a href="{{ url_for('workflows.create') }}" class="btn btn-warning">
+    <i class="bi bi-plus-lg me-1"></i>New Workflow
+  </a>
+  {% endif %}
+</div>
+
+<form method="GET" action="{{ url_for('workflows.index') }}" class="mb-3">
+  <div class="row g-2 align-items-center">
+    <div class="col-md">
+      <div class="input-group">
+        <span class="input-group-text bg-dark text-muted border-secondary"><i class="bi bi-search"></i></span>
+        <input
+          type="text"
+          name="q"
+          class="form-control bg-dark text-light border-secondary"
+          placeholder="Search workflows by name or description..."
+          value="{{ search_query or '' }}"
+        >
+      </div>
+    </div>
+    <div class="col-auto">
+      <select class="form-select bg-dark text-light border-secondary" name="per_page">
+        <option value="10" {% if selected_per_page == '10' %}selected{% endif %}>10 / page</option>
+        <option value="15" {% if selected_per_page == '15' %}selected{% endif %}>15 / page</option>
+        <option value="20" {% if selected_per_page == '20' %}selected{% endif %}>20 / page</option>
+        <option value="all" {% if selected_per_page == 'all' %}selected{% endif %}>All rows</option>
+      </select>
+    </div>
+    <div class="col-auto">
+      <button class="btn btn-outline-secondary" type="submit">Apply</button>
+    </div>
+    {% if search_query or selected_per_page != '10' %}
+    <div class="col-auto">
+      <a class="btn btn-outline-secondary" href="{{ url_for('workflows.index') }}">Reset</a>
+    </div>
+    {% endif %}
+  </div>
+</form>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card border-secondary">
+      <div class="card-header">Workflow Templates</div>
+      <div class="table-responsive">
+        <table class="table table-dark table-hover mb-0">
+          <thead>
+            <tr><th>Name</th><th>Steps</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for workflow in workflows %}
+            <tr>
+              <td>
+                <a href="{{ url_for('workflows.detail', workflow_id=workflow.id) }}">{{ workflow.name }}</a>
+                {% if workflow.description %}
+                <div class="text-muted small">{{ workflow.description }}</div>
+                {% endif %}
+              </td>
+              <td>{{ workflow.steps.count() }}</td>
+              <td class="text-end">
+                {% if current_user.is_operator %}
+                <form method="POST" action="{{ url_for('workflows.launch', workflow_id=workflow.id) }}" class="d-inline">
+                  <button class="btn btn-sm btn-success" title="Launch"><i class="bi bi-play-fill"></i></button>
+                </form>
+                <a href="{{ url_for('workflows.edit', workflow_id=workflow.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+                <form method="POST" action="{{ url_for('workflows.delete', workflow_id=workflow.id) }}" class="d-inline"
+                      onsubmit="return confirm('Delete workflow {{ workflow.name }}?')">
+                  <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" class="text-center text-muted">No workflows yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if pagination and pagination.pages > 1 %}
+      <div class="card-footer d-flex justify-content-center">
+        <nav>
+          <ul class="pagination pagination-sm mb-0">
+            {% for p in pagination.iter_pages() %}
+              {% if p %}
+              <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for('workflows.index', page=p, q=search_query, per_page=selected_per_page) }}">{{ p }}</a>
+              </li>
+              {% else %}
+              <li class="page-item disabled"><span class="page-link">…</span></li>
+              {% endif %}
+            {% endfor %}
+          </ul>
+        </nav>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card border-secondary">
+      <div class="card-header">Recent Workflow Runs</div>
+      <div class="table-responsive">
+        <table class="table table-dark table-hover mb-0">
+          <thead>
+            <tr><th>#</th><th>Workflow</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            {% for run in recent_runs %}
+            <tr>
+              <td><a href="{{ url_for('workflows.run_detail', run_id=run.id) }}">#{{ run.id }}</a></td>
+              <td>{{ run.workflow_template.name }}</td>
+              <td><span class="badge bg-{{ run.status_badge_class }}">{{ run.status }}</span></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" class="text-center text-muted">No workflow runs yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

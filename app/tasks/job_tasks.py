@@ -2,11 +2,13 @@ import os
 import shutil
 import subprocess
 import tempfile
+import json
 from datetime import datetime
 
 from flask import current_app
 from app.extensions import celery, db, socketio
 from app.models import Job, JobTemplate, Credential, Inventory, Project, Notification
+from app.services.job_history import get_job_history_limit, prune_job_history
 
 
 def _emit_line(job_id, line):
@@ -14,7 +16,7 @@ def _emit_line(job_id, line):
     socketio.emit("job_output", {"line": line}, room=f"job:{job_id}", namespace="/jobs")
 
 
-def _build_ansible_cmd(tpl: JobTemplate, inv_file: str, extra_env: dict) -> list:
+def _build_ansible_cmd(tpl: JobTemplate, inv_file: str, extra_env: dict, extra_vars: dict) -> list:
     """Build the ansible-playbook command list."""
     playbook_path = os.path.join(tpl.project.local_path, tpl.playbook)
     cmd = [
@@ -26,9 +28,8 @@ def _build_ansible_cmd(tpl: JobTemplate, inv_file: str, extra_env: dict) -> list
         cmd.append("--become")
     if tpl.verbosity and tpl.verbosity > 0:
         cmd.append(f"-{'v' * min(tpl.verbosity, 4)}")
-    if tpl.extra_vars:
-        import json
-        cmd += ["--extra-vars", json.dumps(tpl.extra_vars)]
+    if extra_vars:
+        cmd += ["--extra-vars", json.dumps(extra_vars)]
     if tpl.target_limit and tpl.target_limit.strip():
         cmd += ["--limit", tpl.target_limit.strip()]
     if "VAULT_PASSWORD_FILE" in extra_env:
@@ -108,7 +109,17 @@ def run_job(self, job_id: int):
                 os.chmod(vault_file, 0o600)
                 extra_env["VAULT_PASSWORD_FILE"] = vault_file
 
-        cmd = _build_ansible_cmd(tpl, inv_file, extra_env)
+        try:
+            effective_extra_vars = job.effective_extra_vars
+        except ValueError as exc:
+            job.status = "failed"
+            job.output = (job.output or "") + f"\r\n[Ansible Lighthouse ERROR] {exc}"
+            job.finished_at = datetime.utcnow()
+            db.session.commit()
+            _emit_line(job_id, f"[Ansible Lighthouse ERROR] {exc}\r\n")
+            return
+
+        cmd = _build_ansible_cmd(tpl, inv_file, extra_env, effective_extra_vars)
         command_line = f"[Ansible Lighthouse] Running: {' '.join(cmd)}\r\n"
         _emit_line(job_id, command_line)
 
@@ -155,6 +166,7 @@ def run_job(self, job_id: int):
         job.output = "".join(output_lines)
         job.finished_at = datetime.utcnow()
         db.session.commit()
+        prune_job_history(get_job_history_limit(current_app.config.get("JOB_HISTORY_LIMIT", 500)))
 
         _emit_line(
             job_id,
@@ -177,6 +189,7 @@ def run_job(self, job_id: int):
             job.output = (job.output or "") + f"\r\n[Ansible Lighthouse ERROR] {exc}"
             job.finished_at = datetime.utcnow()
             db.session.commit()
+            prune_job_history(get_job_history_limit(current_app.config.get("JOB_HISTORY_LIMIT", 500)))
         _emit_line(job_id, f"[Ansible Lighthouse ERROR] {exc}\r\n")
         socketio.emit("job_done", {"status": "failed", "exit_code": -1}, room=f"job:{job_id}", namespace="/jobs")
         raise

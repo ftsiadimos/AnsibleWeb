@@ -3,6 +3,7 @@ from flask_jwt_extended import jwt_required, get_jwt_identity
 from app.models import Job, JobTemplate, User
 from app.extensions import db
 from app.tasks.job_tasks import run_job
+from app.services.job_history import get_job_history_limit, prune_job_history
 
 api_jobs_bp = Blueprint("api_jobs", __name__, url_prefix="/api/v1/jobs")
 
@@ -60,6 +61,7 @@ def launch_job():
     job = Job(template_id=tpl.id, status="pending", launched_by_id=user_id)
     db.session.add(job)
     db.session.commit()
+    prune_job_history(get_job_history_limit(current_app.config.get("JOB_HISTORY_LIMIT", 500)))
 
     # Fast broker check: return quickly instead of hanging request when Redis
     # is unreachable or broker host is misconfigured.

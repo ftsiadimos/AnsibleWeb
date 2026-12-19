@@ -5,9 +5,11 @@ for any enabled schedules whose next_run_at is due.
 from datetime import datetime, timedelta
 
 from croniter import croniter
+from flask import current_app
 
 from app.extensions import celery, db
 from app.models import Schedule, Job
+from app.services.job_history import get_job_history_limit, prune_job_history
 
 
 @celery.task(name="tasks.tick_schedules")
@@ -30,11 +32,15 @@ def tick_schedules():
                 )
                 db.session.add(job)
                 db.session.flush()
+                prune_job_history(
+                    get_job_history_limit(
+                        current_app.config.get("JOB_HISTORY_LIMIT", 500)
+                    )
+                )
                 try:
                     task = run_job.delay(job.id)
                 except Exception as exc:
                     # Broker unreachable — don't leave the job stuck in "pending"
-                    from flask import current_app
                     current_app.logger.exception(
                         "Failed to enqueue scheduled job #%s", job.id
                     )

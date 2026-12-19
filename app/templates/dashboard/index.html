@@ -1,62 +1,96 @@
 {% extends "base.html" %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
-<h2 class="mb-4"><i class="bi bi-speedometer2 me-2 text-warning"></i>Dashboard</h2>
+<h2 class="mb-3 text-uppercase fs-5 text-muted">Dashboard</h2>
 
 <div class="row g-3 mb-4">
-  <div class="col-sm-6 col-lg-3">
-    <div class="card border-secondary text-center">
-      <div class="card-body">
-        <div class="display-6 fw-bold text-info">{{ stats.projects }}</div>
-        <div class="text-muted small">Projects</div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card border-secondary text-center dashboard-kpi-card">
+      <div class="card-body py-3">
+        <div class="dashboard-kpi-value">{{ stats.window_jobs_total }}</div>
+        <div class="dashboard-kpi-label">Jobs in Period</div>
       </div>
     </div>
   </div>
-  <div class="col-sm-6 col-lg-3">
-    <div class="card border-secondary text-center">
-      <div class="card-body">
-        <div class="display-6 fw-bold text-primary">{{ stats.templates }}</div>
-        <div class="text-muted small">Job Templates</div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card border-secondary text-center dashboard-kpi-card">
+      <div class="card-body py-3">
+        <div class="dashboard-kpi-value">{{ stats.window_jobs_success }}</div>
+        <div class="dashboard-kpi-label">Successful Jobs</div>
       </div>
     </div>
   </div>
-  <div class="col-sm-6 col-lg-3">
-    <div class="card border-secondary text-center">
-      <div class="card-body">
-        <div class="display-6 fw-bold text-warning">{{ stats.jobs_running }}</div>
-        <div class="text-muted small">Running Jobs</div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card border-secondary text-center dashboard-kpi-card">
+      <div class="card-body py-3">
+        <div class="dashboard-kpi-value">{{ stats.window_jobs_failed }}</div>
+        <div class="dashboard-kpi-label">Failed Jobs</div>
       </div>
     </div>
   </div>
-  <div class="col-sm-6 col-lg-3">
-    <div class="card border-secondary text-center">
-      <div class="card-body">
-        <div class="display-6 fw-bold text-success">{{ stats.jobs_success }}</div>
-        <div class="text-muted small">Successful Jobs</div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card border-secondary text-center dashboard-kpi-card">
+      <div class="card-body py-3">
+        <div class="dashboard-kpi-value">{{ stats.window_jobs_running }}</div>
+        <div class="dashboard-kpi-label">Running Jobs</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card border-secondary text-center dashboard-kpi-card">
+      <div class="card-body py-3">
+        <div class="dashboard-kpi-value">{{ stats.window_jobs_pending }}</div>
+        <div class="dashboard-kpi-label">Pending Jobs</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card border-secondary text-center dashboard-kpi-card">
+      <div class="card-body py-3">
+        <div class="dashboard-kpi-value">{{ stats.window_success_rate }}%</div>
+        <div class="dashboard-kpi-label">Success Rate</div>
       </div>
     </div>
   </div>
 </div>
 
-<div class="row g-4 mb-4">
-  <div class="col-md-6">
-    <div class="card border-secondary">
-      <div class="card-header">Job Status Distribution</div>
-      <div class="card-body" style="max-height:280px;">
-        <canvas id="jobChart"></canvas>
+<div class="card border-secondary mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center gap-2 dashboard-chart-header">
+    <span class="fw-semibold">Job Status</span>
+    <form method="GET" action="{{ url_for('dashboard.index') }}" class="dashboard-filter-row">
+      <div class="dashboard-filter-group">
+        <label class="small text-muted mb-1">Period</label>
+        <select class="form-select form-select-sm dashboard-filter" name="period" onchange="this.form.submit()">
+          <option value="past_week" {% if selected_period == 'past_week' %}selected{% endif %}>Past Week</option>
+          <option value="past_month" {% if selected_period == 'past_month' %}selected{% endif %}>Past Month</option>
+          <option value="past_quarter" {% if selected_period == 'past_quarter' %}selected{% endif %}>Past Quarter</option>
+        </select>
       </div>
-    </div>
+      <div class="dashboard-filter-group">
+        <label class="small text-muted mb-1">Job Type</label>
+        <select class="form-select form-select-sm dashboard-filter" name="job_type" onchange="this.form.submit()">
+          <option value="all" {% if selected_job_type == 'all' %}selected{% endif %}>All</option>
+          <option value="manual" {% if selected_job_type == 'manual' %}selected{% endif %}>Manual</option>
+          <option value="scheduled" {% if selected_job_type == 'scheduled' %}selected{% endif %}>Scheduled</option>
+          <option value="workflow" {% if selected_job_type == 'workflow' %}selected{% endif %}>Workflow</option>
+        </select>
+      </div>
+      <div class="dashboard-filter-group">
+        <label class="small text-muted mb-1">View</label>
+        <select class="form-select form-select-sm dashboard-filter" name="view" onchange="this.form.submit()">
+          <option value="all" {% if selected_view == 'all' %}selected{% endif %}>All</option>
+          <option value="pending" {% if selected_view == 'pending' %}selected{% endif %}>Pending</option>
+          <option value="running" {% if selected_view == 'running' %}selected{% endif %}>Running</option>
+          <option value="success" {% if selected_view == 'success' %}selected{% endif %}>Success</option>
+          <option value="failed" {% if selected_view == 'failed' %}selected{% endif %}>Failed</option>
+          <option value="cancelled" {% if selected_view == 'cancelled' %}selected{% endif %}>Cancelled</option>
+        </select>
+      </div>
+      <noscript><button class="btn btn-sm btn-outline-secondary" type="submit">Apply</button></noscript>
+    </form>
   </div>
-  <div class="col-md-6">
-    <div class="card border-secondary">
-      <div class="card-header">Quick Launch</div>
-      <div class="card-body">
-        <p class="text-muted small">Go to <a href="{{ url_for('templates.index') }}">Job Templates</a> and click <strong>Launch</strong> next to any template.</p>
-        <a href="{{ url_for('templates.index') }}" class="btn btn-warning">
-          <i class="bi bi-play-fill me-1"></i>Browse Templates
-        </a>
-      </div>
-    </div>
+  <div class="card-body" style="height:320px;">
+    <canvas id="jobChart"></canvas>
   </div>
 </div>
 
@@ -89,24 +123,46 @@
     </table>
   </div>
 </div>
-
 {% endblock %}
 {% block extra_scripts %}
 <script>
 const ctx = document.getElementById('jobChart');
 if (ctx) {
   new Chart(ctx, {
-    type: 'doughnut',
+    type: 'line',
     data: {
-      labels: ['Success', 'Failed', 'Running', 'Pending / Cancelled'],
+      labels: {{ chart_labels | tojson }},
       datasets: [{
-        data: [{{ stats.jobs_success }}, {{ stats.jobs_failed }}, {{ stats.jobs_running }},
-               {{ stats.jobs_total - stats.jobs_success - stats.jobs_failed - stats.jobs_running }}],
-        backgroundColor: ['#198754','#dc3545','#0d6efd','#6c757d'],
-        borderWidth: 0,
-      }]
+        label: 'Jobs',
+        data: {{ chart_data | tojson }},
+        borderColor: '#c27b45',
+        backgroundColor: 'rgba(194, 123, 69, 0.15)',
+        fill: false,
+        tension: 0.25,
+        borderWidth: 2,
+        pointRadius: 2,
+        pointHoverRadius: 4,
+      }],
     },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: { precision: 0 },
+          title: { display: true, text: 'Jobs' },
+          grid: { color: 'rgba(255,255,255,0.07)' },
+        },
+        x: {
+          title: { display: true, text: 'Time' },
+          grid: { color: 'rgba(255,255,255,0.05)' },
+        },
+      },
+    },
   });
 }
 </script>

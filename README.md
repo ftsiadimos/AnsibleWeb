@@ -1,7 +1,7 @@
 # Ansible Lighthouse
 
 A self-hosted web application that mirrors the core functionality of Ansible Tower / AWX.  
-Run Ansible playbooks from Git repositories through a browser UI with live terminal output, job history, scheduling, encrypted credentials, RBAC, and a REST API.
+Run Ansible playbooks from Git repositories through a browser UI with live terminal output, job history, workflow templates, scheduling, encrypted credentials, RBAC, and a REST API.
 
 ![Ansible Lighthouse Screenshot](mis/image.png)
 
@@ -116,6 +116,25 @@ App URL: `http://localhost:1111`
 
 ## Job Template Extra Variables
 
+## Workflow Templates
+
+Use the **Workflows** tab to chain multiple Job Templates into a single run, similar to Ansible Tower / AWX workflow templates.
+
+- each workflow runs **stages** sequentially
+- each stage can launch one or many Job Templates in parallel
+- on step failure, choose whether to stop the workflow or continue to the next step
+- every workflow run keeps a run log and links to the generated jobs
+
+### Workflow variable passing
+
+- At launch, you can provide initial workflow variables as JSON.
+- In Job Template **Extra Variables**, reference workflow vars with Jinja:
+  - `{{ workflow.env }}`
+  - `{{ workflow.target_host }}`
+- A job can export variables for later stages by printing a line in output:
+  - `WORKFLOW_EXPORT_JSON: {"next_host":"web02","deploy_ok":true}`
+- Exported vars are merged into workflow context and become available to following stages.
+
 ## Job Template Target Selection
 
 When creating or editing a Job Template, you can choose where to run the playbook:
@@ -151,7 +170,9 @@ Operators can open **Profile** and use **App Settings Backup** to:
   - Inventories
   - Credentials
   - Satellite Sync settings (including saved password)
+  - Job history retention setting
   - Job Templates
+  - Workflow Templates
   - Schedules
 - restore a previously exported backup JSON
 
@@ -259,6 +280,7 @@ This script is optional; you can also set up the app manually using the commands
 | `MAIL_SERVER` | SMTP server for email notifications |
 | `ADMIN_USERNAME` | Username of the bootstrap admin (created on first run only) |
 | `ADMIN_PASSWORD` | Password of the bootstrap admin |
+| `JOB_HISTORY_LIMIT` | Default max completed jobs to keep before old history is auto-pruned (default: `500`) |
 
 ---
 

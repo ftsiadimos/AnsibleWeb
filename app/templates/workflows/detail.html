@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ workflow.name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2><i class="bi bi-diagram-3 me-2 text-warning"></i>{{ workflow.name }}</h2>
+  {% if current_user.is_operator %}
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('workflows.edit', workflow_id=workflow.id) }}" class="btn btn-outline-secondary">Edit</a>
+  </div>
+  {% endif %}
+</div>
+
+{% if workflow.description %}
+<p class="text-muted">{{ workflow.description }}</p>
+{% endif %}
+
+{% if current_user.is_operator %}
+<div class="card border-secondary mb-4">
+  <div class="card-header">Launch Workflow</div>
+  <div class="card-body">
+    <form method="POST" action="{{ url_for('workflows.launch', workflow_id=workflow.id) }}">
+      <label class="form-label">Initial Workflow Variables (JSON object)</label>
+      <textarea class="form-control font-monospace mb-2" name="launch_context" rows="3">{}</textarea>
+      <div class="form-text mb-3">
+        Use these as <code>{{ "{{ workflow.variable_name }}" }}</code> in Job Template extra vars.
+      </div>
+      <button class="btn btn-success"><i class="bi bi-play-fill me-1"></i>Launch Workflow</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<div class="card border-secondary mb-4">
+  <div class="card-header">Workflow Steps</div>
+  <div class="table-responsive">
+    <table class="table table-dark table-hover mb-0">
+      <thead>
+        <tr><th>Stage</th><th>Job Template</th><th>On Failure</th></tr>
+      </thead>
+      <tbody>
+        {% for step in steps %}
+        <tr>
+          <td>{{ step.step_order }}</td>
+          <td><a href="{{ url_for('templates.detail', tpl_id=step.job_template.id) }}">{{ step.job_template.name }}</a></td>
+          <td>{{ step.on_failure }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="text-center text-muted">No steps configured.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card border-secondary">
+  <div class="card-header">Recent Runs</div>
+  <div class="table-responsive">
+    <table class="table table-dark table-hover mb-0">
+      <thead>
+        <tr><th>#</th><th>Status</th><th>Launched By</th><th>Started</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for run in recent_runs %}
+        <tr>
+          <td><a href="{{ url_for('workflows.run_detail', run_id=run.id) }}">#{{ run.id }}</a></td>
+          <td><span class="badge bg-{{ run.status_badge_class }}">{{ run.status }}</span></td>
+          <td>{{ run.launched_by_user.username if run.launched_by_user else 'System' }}</td>
+          <td>{{ run.started_at.strftime('%Y-%m-%d %H:%M') if run.started_at else '—' }}</td>
+          <td>
+            <a href="{{ url_for('workflows.run_detail', run_id=run.id) }}" class="btn btn-sm btn-outline-secondary">View</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted">No workflow runs yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

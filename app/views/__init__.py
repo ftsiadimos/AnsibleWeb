@@ -10,6 +10,7 @@ from app.views.notifications import notifications_bp
 from app.views.users import users_bp
 from app.views.satellite_sync import satellite_sync_bp
 from app.views.about import about_bp
+from app.views.workflows import workflows_bp
 
 __all__ = [
     "auth_bp",
@@ -24,4 +25,5 @@ __all__ = [
     "users_bp",
     "satellite_sync_bp",
     "about_bp",
+    "workflows_bp",
 ]

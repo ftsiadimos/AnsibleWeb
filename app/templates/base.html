@@ -18,63 +18,71 @@
 {% if current_user.is_authenticated %}
 <div class="d-flex" id="wrapper">
   <!-- Sidebar -->
-  <nav id="sidebar" class="bg-dark border-end border-secondary d-flex flex-column p-3" style="min-width:220px;min-height:100vh;">
-    <a class="navbar-brand text-white fw-bold mb-4 text-decoration-none" href="{{ url_for('dashboard.index') }}">
-      <i class="bi bi-lighthouse me-2 text-warning"></i>Ansible Lighthouse
-    </a>
-    <ul class="nav nav-pills flex-column mb-auto gap-1">
+  <nav id="sidebar" class="bg-dark border-end border-secondary d-flex flex-column p-2" style="min-width:220px;min-height:100vh;">
+    <button id="sidebar-toggle" class="sidebar-head btn btn-link text-white text-start px-2 py-1 mb-2 text-decoration-none" type="button" aria-label="Toggle sidebar">
+      <i class="bi bi-list fs-4"></i>
+    </button>
+    <ul class="nav nav-pills flex-column mb-auto gap-1 sidebar-menu">
+      <li class="sidebar-section">Views</li>
       <li class="nav-item">
         <a href="{{ url_for('dashboard.index') }}" class="nav-link text-white {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
-          <i class="bi bi-speedometer2 me-2"></i>Dashboard
+          <i class="bi bi-speedometer2 me-2 nav-icon"></i><span class="nav-label">Dashboard</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="{{ url_for('jobs.index') }}" class="nav-link text-white {% if request.blueprint == 'jobs' %}active{% endif %}">
+          <i class="bi bi-gear me-2 nav-icon"></i><span class="nav-label">Jobs</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="{{ url_for('schedules.index') }}" class="nav-link text-white {% if request.blueprint == 'schedules' %}active{% endif %}">
+          <i class="bi bi-calendar-event me-2 nav-icon"></i><span class="nav-label">Schedules</span>
+        </a>
+      </li>
+      <li class="sidebar-section mt-2">Resources</li>
+      <li class="nav-item">
+        <a href="{{ url_for('templates.index') }}" class="nav-link text-white {% if request.blueprint == 'templates' %}active{% endif %}">
+          <i class="bi bi-file-earmark-code me-2 nav-icon"></i><span class="nav-label">Templates</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="{{ url_for('workflows.index') }}" class="nav-link text-white {% if request.blueprint == 'workflows' %}active{% endif %}">
+          <i class="bi bi-diagram-3 me-2 nav-icon"></i><span class="nav-label">Workflows</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="{{ url_for('credentials.index') }}" class="nav-link text-white {% if request.blueprint == 'credentials' %}active{% endif %}">
+          <i class="bi bi-key me-2 nav-icon"></i><span class="nav-label">Credentials</span>
         </a>
       </li>
       <li class="nav-item">
         <a href="{{ url_for('projects.index') }}" class="nav-link text-white {% if request.blueprint == 'projects' %}active{% endif %}">
-          <i class="bi bi-git me-2"></i>Projects
+          <i class="bi bi-git me-2 nav-icon"></i><span class="nav-label">Projects</span>
         </a>
       </li>
       <li class="nav-item">
         <a href="{{ url_for('inventories.index') }}" class="nav-link text-white {% if request.blueprint == 'inventories' %}active{% endif %}">
-          <i class="bi bi-hdd-rack me-2"></i>Inventories
+          <i class="bi bi-hdd-rack me-2 nav-icon"></i><span class="nav-label">Inventories</span>
         </a>
       </li>
       {% if current_user.is_operator %}
       <li class="nav-item">
         <a href="{{ url_for('satellite_sync.index') }}" class="nav-link text-white {% if request.blueprint == 'satellite_sync' %}active{% endif %}">
-          <i class="bi bi-cloud-arrow-down me-2"></i>Satellite Sync
+          <i class="bi bi-cloud-arrow-down me-2 nav-icon"></i><span class="nav-label">Satellite Sync</span>
         </a>
       </li>
       {% endif %}
-      <li class="nav-item">
-        <a href="{{ url_for('credentials.index') }}" class="nav-link text-white {% if request.blueprint == 'credentials' %}active{% endif %}">
-          <i class="bi bi-key me-2"></i>Credentials
-        </a>
-      </li>
-      <li class="nav-item">
-        <a href="{{ url_for('templates.index') }}" class="nav-link text-white {% if request.blueprint == 'templates' %}active{% endif %}">
-          <i class="bi bi-file-earmark-code me-2"></i>Job Templates
-        </a>
-      </li>
-      <li class="nav-item">
-        <a href="{{ url_for('jobs.index') }}" class="nav-link text-white {% if request.blueprint == 'jobs' %}active{% endif %}">
-          <i class="bi bi-play-circle me-2"></i>Jobs
-        </a>
-      </li>
-      <li class="nav-item">
-        <a href="{{ url_for('schedules.index') }}" class="nav-link text-white {% if request.blueprint == 'schedules' %}active{% endif %}">
-          <i class="bi bi-calendar-event me-2"></i>Schedules
-        </a>
-      </li>
+      <li class="sidebar-section mt-2">Access</li>
       {% if current_user.is_admin %}
       <li class="nav-item">
         <a href="{{ url_for('users.index') }}" class="nav-link text-white {% if request.blueprint == 'users' %}active{% endif %}">
-          <i class="bi bi-people me-2"></i>Users
+          <i class="bi bi-person-fill me-2 nav-icon"></i><span class="nav-label">Users</span>
         </a>
       </li>
       {% endif %}
       <li class="nav-item">
         <a href="{{ url_for('about.index') }}" class="nav-link text-white {% if request.blueprint == 'about' %}active{% endif %}">
-          <i class="bi bi-info-circle me-2"></i>About
+          <i class="bi bi-info-circle me-2 nav-icon"></i><span class="nav-label">About</span>
         </a>
       </li>
     </ul>
@@ -82,8 +90,8 @@
     <div class="dropdown">
       <a href="#" class="d-flex align-items-center text-white text-decoration-none dropdown-toggle" data-bs-toggle="dropdown">
         <i class="bi bi-person-circle me-2 fs-5"></i>
-        <span class="small">{{ current_user.username }}</span>
-        <span class="badge bg-secondary ms-2">{{ current_user.role }}</span>
+        <span class="small user-name">{{ current_user.username }}</span>
+        <span class="badge bg-secondary ms-2 user-role">{{ current_user.role }}</span>
       </a>
       <ul class="dropdown-menu dropdown-menu-dark text-small shadow">
         <li><a class="dropdown-item" href="{{ url_for('users.profile') }}"><i class="bi bi-person me-2"></i>Profile</a></li>

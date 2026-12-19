@@ -1,4 +1,6 @@
 from datetime import datetime
+import json
+
 from app.extensions import db
 
 
@@ -14,7 +16,28 @@ class Job(db.Model):
     output = db.Column(db.Text, default="")
     exit_code = db.Column(db.Integer, nullable=True)
     celery_task_id = db.Column(db.String(64), nullable=True, index=True)
+    workflow_run_id = db.Column(db.Integer, nullable=True, index=True)
+    workflow_step_id = db.Column(db.Integer, nullable=True)
+    extra_vars_override_raw = db.Column(db.Text, nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    workflow_step = db.relationship(
+        "WorkflowStep",
+        primaryjoin="foreign(Job.workflow_step_id) == WorkflowStep.id",
+        viewonly=True,
+        lazy="joined",
+    )
+
+    @property
+    def effective_extra_vars(self):
+        if self.extra_vars_override_raw:
+            try:
+                data = json.loads(self.extra_vars_override_raw)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"Invalid workflow extra vars override JSON: {exc.msg}") from exc
+            if not isinstance(data, dict):
+                raise ValueError("Workflow extra vars override must be a JSON object.")
+            return data
+        return self.template.extra_vars
 
     @property
     def duration(self):

@@ -36,9 +36,29 @@
 {% if user.is_operator %}
 <div class="card border-secondary mt-4" style="max-width:760px;">
   <div class="card-body">
+    <h5 class="mb-3"><i class="bi bi-clock-history me-2 text-warning"></i>Job History Retention</h5>
+    <form method="POST" action="{{ url_for('users.update_job_history_limit') }}" class="mb-4">
+      <label for="job_history_limit" class="form-label">Maximum completed jobs to keep</label>
+      <div class="input-group">
+        <input
+          id="job_history_limit"
+          name="job_history_limit"
+          type="number"
+          min="1"
+          class="form-control"
+          value="{{ job_history_limit }}"
+          required
+        >
+        <button class="btn btn-warning" type="submit">Save</button>
+      </div>
+      <div class="form-text">
+        Default is 500. When exceeded, older completed jobs are deleted automatically.
+      </div>
+    </form>
+
     <h5 class="mb-3"><i class="bi bi-database me-2 text-warning"></i>App Settings Backup</h5>
     <p class="text-muted mb-3">
-      Export and restore projects, inventories, credentials, Satellite Sync settings, job templates, and schedules.
+      Export and restore projects, inventories, credentials, Satellite Sync settings, job history retention, job templates, and schedules.
     </p>
     <div class="d-flex flex-wrap gap-2 mb-4">
       <a href="{{ url_for('users.download_settings_backup') }}" class="btn btn-outline-warning">

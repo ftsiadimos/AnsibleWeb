@@ -5,6 +5,39 @@ body {
   color: #e0e0e0;
 }
 
+#sidebar .sidebar-head {
+  border-bottom: 1px solid #444;
+  cursor: pointer;
+  width: 100%;
+}
+
+#sidebar .sidebar-menu {
+  font-size: 0.95rem;
+}
+
+#sidebar .sidebar-section {
+  color: #9aa0a6;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.45rem 0.75rem 0.2rem;
+  list-style: none;
+}
+
+#sidebar .nav-link {
+  border-radius: 0.35rem;
+  white-space: nowrap;
+}
+
+#sidebar .nav-icon {
+  min-width: 1rem;
+  text-align: center;
+}
+
+#sidebar .nav-link.disabled {
+  color: #7d858d !important;
+}
+
 #sidebar .nav-link:hover,
 #sidebar .nav-link.active {
   background-color: rgba(255, 193, 7, 0.15);
@@ -13,6 +46,30 @@ body {
 
 #sidebar .nav-link.active {
   font-weight: 600;
+}
+
+#wrapper.sidebar-collapsed #sidebar {
+  min-width: 70px !important;
+}
+
+#wrapper.sidebar-collapsed #sidebar .sidebar-section,
+#wrapper.sidebar-collapsed #sidebar .nav-label,
+#wrapper.sidebar-collapsed #sidebar .user-name,
+#wrapper.sidebar-collapsed #sidebar .user-role {
+  display: none;
+}
+
+#wrapper.sidebar-collapsed #sidebar .nav-link {
+  padding-left: 0.6rem;
+  padding-right: 0.6rem;
+}
+
+#wrapper.sidebar-collapsed #sidebar .nav-icon {
+  margin-right: 0 !important;
+}
+
+#wrapper.sidebar-collapsed #sidebar .dropdown-toggle {
+  justify-content: center;
 }
 
 .font-monospace {
@@ -44,8 +101,68 @@ body {
   transition: box-shadow 0.15s ease;
 }
 
+.dashboard-kpi-card {
+  min-height: 94px;
+}
+
+.dashboard-kpi-value {
+  font-size: 2rem;
+  line-height: 1;
+  color: #5da9dd;
+  margin-bottom: 0.45rem;
+}
+
+.dashboard-kpi-label {
+  text-transform: uppercase;
+  font-size: 0.68rem;
+  color: #a4acb5;
+  letter-spacing: 0.03em;
+}
+
+.dashboard-filter {
+  min-width: 120px;
+}
+
+.dashboard-chart-header {
+  align-items: flex-end !important;
+}
+
+.dashboard-filter-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+  margin-bottom: 0;
+}
+
+.dashboard-filter-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 170px;
+}
+
+.dashboard-filter-group label {
+  white-space: nowrap;
+}
+
+.dashboard-filter-group .dashboard-filter {
+  min-width: 170px;
+}
+
 /* Scrollable sidebar on small screens */
 @media (max-width: 768px) {
   #wrapper { flex-direction: column; }
   #sidebar { min-width: 100% !important; min-height: auto !important; }
+  .dashboard-chart-header {
+    flex-direction: column;
+    align-items: flex-start !important;
+  }
+  .dashboard-filter-row {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .dashboard-filter-group {
+    min-width: 140px;
+    flex: 1 1 140px;
+  }
 }

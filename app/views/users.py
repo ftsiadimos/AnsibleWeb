@@ -6,9 +6,24 @@ from datetime import datetime
 from flask import Blueprint, render_template, redirect, url_for, flash, request, send_file, current_app
 from flask_login import login_required, current_user
 from app.extensions import db
-from app.models import User, JobTemplate, Project, Inventory, Credential, SatelliteSyncSetting, Schedule
+from app.models import (
+    User,
+    JobTemplate,
+    Project,
+    Inventory,
+    Credential,
+    SatelliteSyncSetting,
+    Schedule,
+    WorkflowTemplate,
+    WorkflowStep,
+)
 from app.models.credential import CREDENTIAL_TYPES
 from app.decorators import admin_required
+from app.services.job_history import (
+    get_job_history_limit,
+    prune_job_history,
+    set_job_history_limit,
+)
 
 users_bp = Blueprint("users", __name__, url_prefix="/users")
 
@@ -88,7 +103,13 @@ def toggle_active(user_id):
 @users_bp.route("/profile")
 @login_required
 def profile():
-    return render_template("users/profile.html", user=current_user)
+    default_limit = current_app.config.get("JOB_HISTORY_LIMIT", 500)
+    job_history_limit = get_job_history_limit(default_limit)
+    return render_template(
+        "users/profile.html",
+        user=current_user,
+        job_history_limit=job_history_limit,
+    )
 
 
 @users_bp.route("/profile/token", methods=["POST"])
@@ -97,6 +118,34 @@ def regenerate_token():
     token = current_user.generate_api_token()
     db.session.commit()
     flash(f"New API token generated: {token}", "success")
+    return redirect(url_for("users.profile"))
+
+
+@users_bp.route("/profile/job-history-limit", methods=["POST"])
+@login_required
+def update_job_history_limit():
+    if not current_user.is_operator:
+        flash("Only operators can update job history retention.", "danger")
+        return redirect(url_for("users.profile"))
+
+    raw_limit = request.form.get("job_history_limit", "").strip()
+    try:
+        requested_limit = int(raw_limit)
+    except ValueError:
+        flash("Job history limit must be a positive number.", "danger")
+        return redirect(url_for("users.profile"))
+    if requested_limit < 1:
+        flash("Job history limit must be at least 1.", "danger")
+        return redirect(url_for("users.profile"))
+
+    default_limit = current_app.config.get("JOB_HISTORY_LIMIT", 500)
+    limit = set_job_history_limit(requested_limit, default_limit)
+    removed = prune_job_history(limit)
+    flash(
+        f"Job history limit updated to {limit}. "
+        f"{removed} old completed jobs were removed.",
+        "success",
+    )
     return redirect(url_for("users.profile"))
 
 
@@ -113,6 +162,7 @@ def _serialize_settings_backup():
     inventories = Inventory.query.order_by(Inventory.name, Inventory.id).all()
     credentials = Credential.query.order_by(Credential.name, Credential.id).all()
     templates = JobTemplate.query.order_by(JobTemplate.name, JobTemplate.id).all()
+    workflows = WorkflowTemplate.query.order_by(WorkflowTemplate.name, WorkflowTemplate.id).all()
     schedules = Schedule.query.order_by(Schedule.name, Schedule.id).all()
 
     return {
@@ -159,6 +209,9 @@ def _serialize_settings_backup():
                 if setting
                 else None
             ),
+            "job_history": {
+                "limit": get_job_history_limit(current_app.config.get("JOB_HISTORY_LIMIT", 500)),
+            },
             "job_templates": [
                 {
                     "name": tpl.name,
@@ -174,6 +227,27 @@ def _serialize_settings_backup():
                     "notifications_enabled": bool(tpl.notifications_enabled),
                 }
                 for tpl in templates
+            ],
+            "workflow_templates": [
+                {
+                    "name": workflow.name,
+                    "description": workflow.description or "",
+                    "stop_on_failure": bool(workflow.stop_on_failure),
+                    "steps": [
+                        {
+                            "job_template_name": step.job_template.name if step.job_template else "",
+                            "project_name": (
+                                step.job_template.project.name
+                                if step.job_template and step.job_template.project
+                                else ""
+                            ),
+                            "on_failure": step.on_failure or "stop",
+                            "step_order": int(step.step_order or 0),
+                        }
+                        for step in workflow.steps.order_by(WorkflowStep.step_order).all()
+                    ],
+                }
+                for workflow in workflows
             ],
             "schedules": [
                 {
@@ -266,7 +340,9 @@ def restore_settings_backup():
     inventories_data = data.get("inventories") or []
     credentials_data = data.get("credentials") or []
     satellite_data = data.get("satellite_sync")
+    job_history_data = data.get("job_history")
     templates_data = data.get("job_templates") or []
+    workflows_data = data.get("workflow_templates") or []
     schedules_data = data.get("schedules") or []
 
     if not isinstance(projects_data, list):
@@ -281,8 +357,14 @@ def restore_settings_backup():
     if not isinstance(templates_data, list):
         flash("Backup file contains an invalid 'job_templates' section.", "danger")
         return redirect(url_for("users.profile"))
+    if not isinstance(workflows_data, list):
+        flash("Backup file contains an invalid 'workflow_templates' section.", "danger")
+        return redirect(url_for("users.profile"))
     if not isinstance(schedules_data, list):
         flash("Backup file contains an invalid 'schedules' section.", "danger")
+        return redirect(url_for("users.profile"))
+    if job_history_data is not None and not isinstance(job_history_data, dict):
+        flash("Backup file contains an invalid 'job_history' section.", "danger")
         return redirect(url_for("users.profile"))
 
     counts = {
@@ -290,8 +372,10 @@ def restore_settings_backup():
         "inventories": {"created": 0, "updated": 0, "skipped": 0},
         "credentials": {"created": 0, "updated": 0, "skipped": 0},
         "templates": {"created": 0, "updated": 0, "skipped": 0},
+        "workflows": {"created": 0, "updated": 0, "skipped": 0},
         "schedules": {"created": 0, "updated": 0, "skipped": 0},
     }
+    requested_job_history_limit = None
 
     try:
         for item in projects_data:
@@ -384,6 +468,13 @@ def restore_settings_backup():
                 setting.set_password(str(satellite_data.get("password", "")))
             satellite_restored = True
 
+        if job_history_data is not None:
+            limit_value = job_history_data.get("limit")
+            try:
+                requested_job_history_limit = int(limit_value)
+            except (TypeError, ValueError):
+                requested_job_history_limit = current_app.config.get("JOB_HISTORY_LIMIT", 500)
+
         for item in templates_data:
             if not isinstance(item, dict):
                 counts["templates"]["skipped"] += 1
@@ -444,6 +535,89 @@ def restore_settings_backup():
             tpl.notifications_enabled = _coerce_bool(item.get("notifications_enabled"), default=False)
             counts["templates"]["created" if is_new else "updated"] += 1
 
+        for item in workflows_data:
+            if not isinstance(item, dict):
+                counts["workflows"]["skipped"] += 1
+                continue
+
+            name = _coerce_text(item.get("name"))
+            steps_data = item.get("steps")
+            if not name or not isinstance(steps_data, list) or not steps_data:
+                counts["workflows"]["skipped"] += 1
+                continue
+
+            resolved_steps = []
+            invalid_step = False
+            for step_item in steps_data:
+                if not isinstance(step_item, dict):
+                    invalid_step = True
+                    break
+
+                template_name = _coerce_text(step_item.get("job_template_name"))
+                project_name = _coerce_text(step_item.get("project_name"))
+                if not template_name or not project_name:
+                    invalid_step = True
+                    break
+
+                project = Project.query.filter_by(name=project_name).first()
+                if project is None:
+                    invalid_step = True
+                    break
+                template = JobTemplate.query.filter_by(
+                    name=template_name,
+                    project_id=project.id,
+                ).first()
+                if template is None:
+                    invalid_step = True
+                    break
+
+                on_failure = _coerce_text(step_item.get("on_failure"), default="stop") or "stop"
+                if on_failure not in ("stop", "continue"):
+                    on_failure = "stop"
+                try:
+                    step_order = int(step_item.get("step_order", len(resolved_steps) + 1))
+                except (TypeError, ValueError):
+                    step_order = len(resolved_steps) + 1
+                if step_order < 1:
+                    step_order = 1
+                resolved_steps.append(
+                    {
+                        "job_template_id": template.id,
+                        "on_failure": on_failure,
+                        "step_order": step_order,
+                    }
+                )
+
+            if invalid_step or not resolved_steps:
+                counts["workflows"]["skipped"] += 1
+                continue
+
+            workflow = WorkflowTemplate.query.filter_by(name=name).first()
+            is_new = workflow is None
+            if is_new:
+                workflow = WorkflowTemplate(name=name)
+                db.session.add(workflow)
+                db.session.flush()
+
+            workflow.description = _coerce_text(item.get("description"))
+            workflow.stop_on_failure = _coerce_bool(item.get("stop_on_failure"), default=True)
+
+            WorkflowStep.query.filter_by(workflow_template_id=workflow.id).delete()
+            for index, resolved in enumerate(
+                sorted(resolved_steps, key=lambda item: item["step_order"]),
+                start=1,
+            ):
+                db.session.add(
+                    WorkflowStep(
+                        workflow_template_id=workflow.id,
+                        job_template_id=resolved["job_template_id"],
+                        step_order=resolved["step_order"] or index,
+                        on_failure=resolved["on_failure"],
+                    )
+                )
+
+            counts["workflows"]["created" if is_new else "updated"] += 1
+
         for item in schedules_data:
             if not isinstance(item, dict):
                 counts["schedules"]["skipped"] += 1
@@ -484,6 +658,13 @@ def restore_settings_backup():
         flash(str(exc), "danger")
         return redirect(url_for("users.profile"))
 
+    if requested_job_history_limit is not None:
+        normalized_limit = set_job_history_limit(
+            requested_job_history_limit,
+            current_app.config.get("JOB_HISTORY_LIMIT", 500),
+        )
+        prune_job_history(normalized_limit)
+
     total_skipped = sum(entity["skipped"] for entity in counts.values())
     satellite_note = "Satellite sync settings restored. " if satellite_restored else ""
     skip_note = (
@@ -497,6 +678,7 @@ def restore_settings_backup():
         f"Inventories: {counts['inventories']['created']} created, {counts['inventories']['updated']} updated. "
         f"Credentials: {counts['credentials']['created']} created, {counts['credentials']['updated']} updated. "
         f"Job templates: {counts['templates']['created']} created, {counts['templates']['updated']} updated. "
+        f"Workflow templates: {counts['workflows']['created']} created, {counts['workflows']['updated']} updated. "
         f"Schedules: {counts['schedules']['created']} created, {counts['schedules']['updated']} updated. "
         f"{skip_note}".strip(),
         "warning" if total_skipped else "success",
