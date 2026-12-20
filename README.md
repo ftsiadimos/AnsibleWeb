@@ -9,6 +9,32 @@ Project website: [Ansible Lighthouse](https://ftsiadimos.github.io/AnsibleWeb/)
 
 ---
 
+## Index
+
+- [Services Required](#services-required)
+  - [Redis](#1-redis)
+  - [Flask Web Server](#2-flask-web-server)
+  - [Celery Worker](#3-celery-worker)
+  - [Celery Beat](#4-celery-beat-scheduler)
+- [Quick Start](#quick-start)
+- [Docker Compose Quick Start](#docker-compose-quick-start)
+- [Updating the Docker Deployment](#updating-the-docker-deployment)
+- [Job Template Extra Variables](#job-template-extra-variables)
+- [Workflow Templates](#workflow-templates)
+  - [Workflow variable passing](#workflow-variable-passing)
+- [Job Template Target Selection](#job-template-target-selection)
+- [Satellite / Foreman Host Sync](#satellite--foreman-host-sync)
+- [Settings Backup & Restore](#settings-backup--restore)
+- [Docker Compose Uninstall](#docker-compose-uninstall-remove-stack)
+- [Installation Script](#installation-script)
+- [Service Summary](#service-summary)
+- [Environment Variables](#environment-variables)
+- [REST API](#rest-api)
+- [Tech Stack](#tech-stack)
+- [Contributing](#contributing)
+
+---
+
 ## Services Required
 
 Ansible Lighthouse depends on **four processes** that must all be running at the same time.
@@ -146,6 +172,61 @@ If the GHCR package is private, authenticate before pulling:
 echo "$TOKEN_GITHUB" | docker login ghcr.io -u YOUR_GITHUB_USERNAME --password-stdin
 docker compose pull
 ```
+
+## Updating the Docker Deployment
+
+The PostgreSQL and Redis containers use named Docker volumes. Updating the application
+containers does not delete database or uploaded/project data.
+
+1. Take a PostgreSQL backup before upgrading:
+
+```bash
+mkdir -p backups
+docker compose exec -T postgres \
+  pg_dump -U ansibletower -d ansibletower --format=custom \
+  > backups/ansibletower-$(date +%Y%m%d-%H%M%S).dump
+```
+
+2. Download an application settings backup from the running app:
+   - sign in as an administrator
+   - open **Profile**
+   - use **App Settings Backup**
+   - download the JSON backup
+
+The application backup contains projects, inventories, credentials, Satellite
+sync settings, job history retention settings, job templates, workflow templates,
+and schedules. Store it separately and securely because credential data and
+Satellite passwords are included.
+
+3. Pull the latest application images and recreate the application containers:
+
+```bash
+docker compose pull web celery-worker celery-beat
+docker compose up -d web celery-worker celery-beat
+```
+
+4. Verify that the containers are healthy and check the startup logs:
+
+```bash
+docker compose ps
+docker compose logs --tail=200 web celery-worker celery-beat
+```
+
+Do not use `docker compose down -v` during an update. The `-v` option removes the
+named volumes, including `postgres_data`, and permanently deletes the database,
+Redis data, and project data.
+
+The application runs `db.create_all()` and lightweight schema updates whenever
+Web starts. Missing tables and supported existing-column updates are applied
+without deleting existing database rows. Renames, column type changes, removed
+columns, and complex data conversions may require an explicit migration. Check
+the release notes before upgrading, and restore the PostgreSQL backup if the
+migration fails.
+
+To keep the same database while upgrading only the application image, use the
+commands above. To upgrade PostgreSQL itself between major versions, such as
+PostgreSQL 15 to 16, use a PostgreSQL dump/restore or `pg_upgrade`; changing only
+the `postgres` image is not sufficient.
 
 ---
 
