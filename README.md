@@ -10,7 +10,7 @@ Project website: [Ansible Lighthouse](https://ftsiadimos.github.io/AnsibleWeb/)
 ---
 
 ## Index
-
+- [ User Step By Step Guide](doc/user_step_by_step_guide.md)
 - [Services Required](#services-required)
   - [Redis](#1-redis)
   - [Flask Web Server](#2-flask-web-server)
