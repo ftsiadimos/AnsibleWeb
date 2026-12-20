@@ -1,7 +1,7 @@
 services:
 
   web:
-    build: .
+    image: ghcr.io/ftsiadimos/ansibleweb:${ANSIBLEWEB_TAG:-latest}
     ports:
       - "1111:1111"
     env_file: .env
@@ -24,7 +24,7 @@ services:
     restart: unless-stopped
 
   celery-worker:
-    build: .
+    image: ghcr.io/ftsiadimos/ansibleweb:${ANSIBLEWEB_TAG:-latest}
     command: celery -A celery_worker.celery worker --loglevel=info
     env_file: .env
     environment:
@@ -50,7 +50,7 @@ services:
     restart: unless-stopped
 
   celery-beat:
-    build: .
+    image: ghcr.io/ftsiadimos/ansibleweb:${ANSIBLEWEB_TAG:-latest}
     command: celery -A celery_worker.celery beat --loglevel=info
     env_file: .env
     environment:

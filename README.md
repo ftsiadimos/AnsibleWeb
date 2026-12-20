@@ -102,8 +102,9 @@ CELERY_WORKER=1 celery -A celery_worker.celery beat   --loglevel=info  # Termina
 cp .env.example .env
 # Edit .env (at minimum: SECRET_KEY, ENCRYPTION_KEY, POSTGRES_PASSWORD)
 
-# 2. Build and start all services
-docker compose up -d --build
+# 2. Pull the published GHCR image and start all services
+docker compose pull
+docker compose up -d
 
 # 3. Check status and logs
 docker compose ps
@@ -111,6 +112,38 @@ docker compose logs -f web celery-worker
 ```
 
 App URL: `http://localhost:1111`
+
+For local development and source-build testing, use the build override instead:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.build.yml build
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d
+```
+
+This builds `ansibleweb:local` for the web, Celery worker, and Celery beat
+instead of using the GHCR image.
+
+To install a specific released version instead of `latest`, set
+`ANSIBLEWEB_TAG` in `.env`:
+
+```bash
+# Add this line to .env (replace 3.0.1 with the desired release)
+ANSIBLEWEB_TAG=3.0.1
+docker compose pull
+docker compose up -d
+```
+
+The compose stack uses
+`ghcr.io/ftsiadimos/ansibleweb:${ANSIBLEWEB_TAG:-latest}` for the web,
+Celery worker, and Celery beat services. PostgreSQL and Redis remain separate
+container services.
+
+If the GHCR package is private, authenticate before pulling:
+
+```bash
+echo "$TOKEN_GITHUB" | docker login ghcr.io -u YOUR_GITHUB_USERNAME --password-stdin
+docker compose pull
+```
 
 ---
 
