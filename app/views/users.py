@@ -166,7 +166,7 @@ def _serialize_settings_backup():
     schedules = Schedule.query.order_by(Schedule.name, Schedule.id).all()
 
     return {
-        "version": 1,
+        "version": 2,
         "exported_at": datetime.utcnow().isoformat() + "Z",
         "data": {
             "projects": [
@@ -244,7 +244,7 @@ def _serialize_settings_backup():
                             "on_failure": step.on_failure or "stop",
                             "step_order": int(step.step_order or 0),
                         }
-                        for step in workflow.steps.order_by(WorkflowStep.step_order).all()
+                        for step in workflow.steps.order_by(WorkflowStep.step_order, WorkflowStep.id).all()
                     ],
                 }
                 for workflow in workflows
@@ -666,14 +666,20 @@ def restore_settings_backup():
         prune_job_history(normalized_limit)
 
     total_skipped = sum(entity["skipped"] for entity in counts.values())
+    restored_job_history_limit = get_job_history_limit(current_app.config.get("JOB_HISTORY_LIMIT", 500))
     satellite_note = "Satellite sync settings restored. " if satellite_restored else ""
+    job_history_note = (
+        f"Job history retention limit set to {restored_job_history_limit}. "
+        if job_history_data is not None
+        else ""
+    )
     skip_note = (
         f"{total_skipped} entries were skipped because of invalid data or missing dependencies."
         if total_skipped
         else ""
     )
     flash(
-        f"{satellite_note}"
+        f"{satellite_note}{job_history_note}"
         f"Projects: {counts['projects']['created']} created, {counts['projects']['updated']} updated. "
         f"Inventories: {counts['inventories']['created']} created, {counts['inventories']['updated']} updated. "
         f"Credentials: {counts['credentials']['created']} created, {counts['credentials']['updated']} updated. "
