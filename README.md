@@ -5,6 +5,8 @@ Run Ansible playbooks from Git repositories through a browser UI with live termi
 
 ![Ansible Lighthouse Screenshot](mis/image.png)
 
+Project website: [Ansible Lighthouse](https://ftsiadimos.github.io/AnsibleWeb/)
+
 ---
 
 ## Services Required
