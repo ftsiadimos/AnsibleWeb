@@ -11,6 +11,17 @@
       <dt class="col-4">Role</dt><dd class="col-8"><span class="badge bg-secondary">{{ user.role }}</span></dd>
     </dl>
     <hr class="border-secondary">
+    <h6>Theme</h6>
+    <form method="POST" action="{{ url_for('users.update_theme_preference') }}" class="mb-3">
+      <div class="input-group">
+        <select class="form-select" name="theme_preference" aria-label="Theme preference">
+          <option value="dark" {% if user.theme_preference == 'dark' %}selected{% endif %}>Dark</option>
+          <option value="light" {% if user.theme_preference == 'light' %}selected{% endif %}>Light</option>
+        </select>
+        <button class="btn btn-warning" type="submit">Save</button>
+      </div>
+    </form>
+    <hr class="border-secondary">
     <h6>API Token</h6>
     {% if user.api_token %}
     <div class="input-group mb-3">

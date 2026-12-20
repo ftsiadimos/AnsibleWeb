@@ -125,6 +125,16 @@ def _ensure_schema_updates():
             if "extra_vars_override_raw" not in columns:
                 conn.execute(text("ALTER TABLE jobs ADD COLUMN extra_vars_override_raw TEXT"))
 
+        if "users" in table_names:
+            columns = {col["name"] for col in inspector.get_columns("users")}
+            if "theme_preference" not in columns:
+                conn.execute(
+                    text("ALTER TABLE users ADD COLUMN theme_preference VARCHAR(10) DEFAULT 'dark'")
+                )
+                conn.execute(
+                    text("UPDATE users SET theme_preference = 'dark' WHERE theme_preference IS NULL")
+                )
+
         if "workflow_runs" in table_names:
             columns = {col["name"] for col in inspector.get_columns("workflow_runs")}
             if "context_vars_raw" not in columns:

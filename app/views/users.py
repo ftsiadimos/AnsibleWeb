@@ -121,6 +121,20 @@ def regenerate_token():
     return redirect(url_for("users.profile"))
 
 
+@users_bp.route("/profile/theme", methods=["POST"])
+@login_required
+def update_theme_preference():
+    theme_preference = request.form.get("theme_preference", "").strip().lower()
+    if theme_preference not in {"dark", "light"}:
+        flash("Theme must be either dark or light.", "danger")
+        return redirect(url_for("users.profile"))
+
+    current_user.theme_preference = theme_preference
+    db.session.commit()
+    flash(f"Theme updated to {theme_preference}.", "success")
+    return redirect(url_for("users.profile"))
+
+
 @users_bp.route("/profile/job-history-limit", methods=["POST"])
 @login_required
 def update_job_history_limit():

@@ -14,6 +14,7 @@ class User(UserMixin, db.Model):
     role = db.Column(db.String(20), nullable=False, default="viewer")  # admin/operator/viewer
     is_active = db.Column(db.Boolean, default=True, nullable=False)
     api_token = db.Column(db.String(64), unique=True, index=True, nullable=True)
+    theme_preference = db.Column(db.String(10), nullable=False, default="dark")
 
     # Relationships
     jobs = db.relationship("Job", backref="launched_by_user", lazy="dynamic")

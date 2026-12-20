@@ -1,7 +1,7 @@
 # Ansible Lighthouse
 
 A self-hosted web application that mirrors the core functionality of Ansible Tower / AWX.  
-Run Ansible playbooks from Git repositories through a browser UI with live terminal output, job history, workflow templates, scheduling, encrypted credentials, RBAC, and a REST API.
+Run Ansible playbooks from Git repositories through a browser UI with live terminal output, job history, workflow templates, scheduling, encrypted credentials, RBAC, per-user dark/light theme selection, and a REST API.
 
 ![Ansible Lighthouse Screenshot](mis/image.png)
 

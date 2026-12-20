@@ -1,12 +1,53 @@
 /* Ansible Lighthouse — main stylesheet */
 
 body {
-  background-color: #121212;
-  color: #e0e0e0;
+  background-color: var(--app-body-bg);
+  color: var(--app-body-color);
+}
+
+[data-bs-theme="dark"] {
+  --app-body-bg: #121212;
+  --app-body-color: #e0e0e0;
+  --app-sidebar-bg: #212529;
+  --app-sidebar-border: #495057;
+  --app-sidebar-link: #f8f9fa;
+  --app-sidebar-section: #9aa0a6;
+  --app-sidebar-divider: #495057;
+  --app-sidebar-active-bg: rgba(255, 193, 7, 0.15);
+  --app-sidebar-active-color: #ffc107;
+  --app-sidebar-disabled: #7d858d;
+  --app-table-head: #aaa;
+  --app-table-border: #444;
+  --app-kpi-label: #a4acb5;
+}
+
+[data-bs-theme="light"] {
+  --app-body-bg: #f2f4f7;
+  --app-body-color: #212529;
+  --app-sidebar-bg: #24292e;
+  --app-sidebar-border: #3a4046;
+  --app-sidebar-link: #e6eaef;
+  --app-sidebar-section: #c3c9cf;
+  --app-sidebar-divider: #3a4046;
+  --app-sidebar-active-bg: #4a5056;
+  --app-sidebar-active-color: #ffffff;
+  --app-sidebar-disabled: #8f989f;
+  --app-table-head: #495057;
+  --app-table-border: #dee2e6;
+  --app-table-bg: #ffffff;
+  --app-table-row: #ffffff;
+  --app-table-row-hover: #f8f9fa;
+  --app-kpi-label: #6c757d;
+}
+
+#sidebar.app-sidebar {
+  background-color: var(--app-sidebar-bg);
+  border-color: var(--app-sidebar-border) !important;
 }
 
 #sidebar .sidebar-head {
-  border-bottom: 1px solid #444;
+  color: var(--app-sidebar-link);
+  border-bottom: 1px solid var(--app-sidebar-border);
   cursor: pointer;
   width: 100%;
 }
@@ -16,7 +57,7 @@ body {
 }
 
 #sidebar .sidebar-section {
-  color: #9aa0a6;
+  color: var(--app-sidebar-section);
   font-size: 0.7rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -29,19 +70,24 @@ body {
   white-space: nowrap;
 }
 
+#sidebar .sidebar-link,
+#sidebar .sidebar-user-toggle {
+  color: var(--app-sidebar-link);
+}
+
 #sidebar .nav-icon {
   min-width: 1rem;
   text-align: center;
 }
 
 #sidebar .nav-link.disabled {
-  color: #7d858d !important;
+  color: var(--app-sidebar-disabled) !important;
 }
 
 #sidebar .nav-link:hover,
 #sidebar .nav-link.active {
-  background-color: rgba(255, 193, 7, 0.15);
-  color: #ffc107 !important;
+  background-color: var(--app-sidebar-active-bg);
+  color: var(--app-sidebar-active-color) !important;
 }
 
 #sidebar .nav-link.active {
@@ -72,6 +118,10 @@ body {
   justify-content: center;
 }
 
+#sidebar hr {
+  border-color: var(--app-sidebar-divider) !important;
+}
+
 .font-monospace {
   font-family: Consolas, "Courier New", monospace;
 }
@@ -88,12 +138,36 @@ body {
 
 /* Table tweaks */
 .table-dark th {
-  border-bottom-color: #444;
-  color: #aaa;
+  border-bottom-color: var(--app-table-border);
+  color: var(--app-table-head);
   font-weight: 500;
   font-size: 0.82rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+
+[data-bs-theme="light"] .table-dark {
+  --bs-table-color: #212529;
+  --bs-table-bg: var(--app-table-bg);
+  --bs-table-border-color: var(--app-table-border);
+  --bs-table-striped-bg: var(--app-table-row);
+  --bs-table-striped-color: #212529;
+  --bs-table-active-bg: #eef1f4;
+  --bs-table-active-color: #212529;
+  --bs-table-hover-bg: var(--app-table-row-hover);
+  --bs-table-hover-color: #212529;
+}
+
+[data-bs-theme="light"] .theme-search-controls .input-group-text.bg-dark,
+[data-bs-theme="light"] .theme-search-controls .form-control.bg-dark,
+[data-bs-theme="light"] .theme-search-controls .form-select.bg-dark {
+  background-color: #ffffff !important;
+  color: #212529 !important;
+  border-color: #ced4da !important;
+}
+
+[data-bs-theme="light"] .theme-search-controls .input-group-text {
+  color: #6c757d !important;
 }
 
 /* Card hover lift */
@@ -115,7 +189,7 @@ body {
 .dashboard-kpi-label {
   text-transform: uppercase;
   font-size: 0.68rem;
-  color: #a4acb5;
+  color: var(--app-kpi-label);
   letter-spacing: 0.03em;
 }
 
