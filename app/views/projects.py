@@ -1,6 +1,7 @@
 import os
 from flask import Blueprint, render_template, redirect, url_for, flash, request, current_app
 from flask_login import login_required
+from sqlalchemy.exc import IntegrityError
 from app.extensions import db
 from app.models import Project
 from app.decorators import operator_required
@@ -76,8 +77,23 @@ def edit(project_id):
 @operator_required
 def delete(project_id):
     project = Project.query.get_or_404(project_id)
+    if project.job_templates.count() > 0:
+        flash(
+            "Cannot delete this project because it is used in one or more job templates.",
+            "danger",
+        )
+        return redirect(url_for("projects.detail", project_id=project.id))
+
     db.session.delete(project)
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        flash(
+            "Cannot delete this project because it is used in one or more job templates.",
+            "danger",
+        )
+        return redirect(url_for("projects.detail", project_id=project.id))
     flash(f"Project '{project.name}' deleted.", "success")
     return redirect(url_for("projects.index"))
 

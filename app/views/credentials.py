@@ -1,5 +1,6 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_required
+from sqlalchemy.exc import IntegrityError
 from app.extensions import db
 from app.models import Credential
 from app.models.credential import CREDENTIAL_TYPES
@@ -93,7 +94,22 @@ def edit(cred_id):
 @operator_required
 def delete(cred_id):
     cred = Credential.query.get_or_404(cred_id)
+    if cred.job_templates.count() > 0:
+        flash(
+            "Cannot delete this credential because it is used in one or more job templates.",
+            "danger",
+        )
+        return redirect(url_for("credentials.index"))
+
     db.session.delete(cred)
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        flash(
+            "Cannot delete this credential because it is used in one or more job templates.",
+            "danger",
+        )
+        return redirect(url_for("credentials.index"))
     flash(f"Credential '{cred.name}' deleted.", "success")
     return redirect(url_for("credentials.index"))

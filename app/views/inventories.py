@@ -1,5 +1,6 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify
 from flask_login import login_required
+from sqlalchemy.exc import IntegrityError
 from app.extensions import db
 from app.models import Inventory
 from app.decorators import operator_required
@@ -91,8 +92,23 @@ def edit(inv_id):
 @operator_required
 def delete(inv_id):
     inv = Inventory.query.get_or_404(inv_id)
+    if inv.job_templates.count() > 0:
+        flash(
+            "Cannot delete this inventory because it is used in one or more job templates.",
+            "danger",
+        )
+        return redirect(url_for("inventories.index"))
+
     db.session.delete(inv)
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        flash(
+            "Cannot delete this inventory because it is used in one or more job templates.",
+            "danger",
+        )
+        return redirect(url_for("inventories.index"))
     flash(f"Inventory '{inv.name}' deleted.", "success")
     return redirect(url_for("inventories.index"))
 
