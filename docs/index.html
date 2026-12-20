@@ -379,7 +379,11 @@
           <h2>Install with Docker.</h2>
           <p class="section-heading" style="margin: 12px 0 0;">Use the published GHCR image, PostgreSQL, Redis, Celery worker, and Celery Beat.</p>
         </div>
-        <pre><code># Configure environment
+        <pre><code># Clone the repository
+git clone https://github.com/ftsiadimos/AnsibleWeb.git
+cd AnsibleWeb
+
+# Configure environment
 cp .env.example .env
 
 # Pull and start the published image
