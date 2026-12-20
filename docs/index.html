@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111f">
+  <meta name="description" content="Ansible Lighthouse — a self-hosted Ansible automation platform.">
+  <title>Ansible Lighthouse</title>
+  <style>
+    :root {
+      --navy: #07111f;
+      --navy-light: #0d1b2e;
+      --cyan: #42d3ff;
+      --blue: #5b8cff;
+      --green: #56d8a6;
+      --text: #edf7ff;
+      --muted: #aabbd0;
+      --line: rgba(150, 203, 255, 0.15);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 82% 8%, rgba(66, 211, 255, 0.12), transparent 24rem),
+        radial-gradient(circle at 12% 38%, rgba(91, 140, 255, 0.10), transparent 25rem),
+        var(--navy);
+    }
+
+    a { color: inherit; }
+
+    .container {
+      width: min(1120px, calc(100% - 40px));
+      margin: 0 auto;
+    }
+
+    nav {
+      height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(66, 211, 255, 0.45);
+      border-radius: 10px;
+      background: linear-gradient(145deg, rgba(66, 211, 255, 0.16), rgba(91, 140, 255, 0.08));
+      color: var(--cyan);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      font-size: 14px;
+      text-decoration: none;
+    }
+
+    .nav-links a:hover { color: var(--text); }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 18px;
+      border: 1px solid rgba(66, 211, 255, 0.35);
+      border-radius: 9px;
+      background: rgba(66, 211, 255, 0.08);
+      color: var(--text);
+      font-weight: 750;
+      text-decoration: none;
+      transition: 160ms ease;
+    }
+
+    .button:hover {
+      transform: translateY(-2px);
+      border-color: var(--cyan);
+      background: rgba(66, 211, 255, 0.14);
+    }
+
+    .button.primary {
+      border: 0;
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      color: #05101d;
+      box-shadow: 0 12px 35px rgba(66, 211, 255, 0.18);
+    }
+
+    .hero {
+      min-height: 610px;
+      display: grid;
+      grid-template-columns: 0.92fr 1.08fr;
+      align-items: center;
+      gap: 56px;
+      padding: 64px 0;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+      color: var(--cyan);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 26px;
+      height: 1px;
+      background: var(--cyan);
+    }
+
+    h1 {
+      max-width: 650px;
+      margin: 0 0 20px;
+      font-size: clamp(48px, 7vw, 82px);
+      line-height: 0.98;
+      letter-spacing: -0.055em;
+    }
+
+    .hero-copy {
+      max-width: 590px;
+      margin: 0 0 30px;
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1.75;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .preview {
+      position: relative;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.025);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+    }
+
+    .preview::before {
+      content: "";
+      position: absolute;
+      inset: -20%;
+      z-index: -1;
+      background: radial-gradient(circle, rgba(66, 211, 255, 0.16), transparent 58%);
+    }
+
+    .preview img {
+      display: block;
+      width: 100%;
+      border-radius: 10px;
+    }
+
+    section { padding: 84px 0; }
+
+    .section-heading {
+      max-width: 680px;
+      margin-bottom: 36px;
+    }
+
+    .section-heading h2 {
+      margin: 0 0 12px;
+      font-size: clamp(34px, 5vw, 52px);
+      letter-spacing: -0.04em;
+    }
+
+    .section-heading p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .features {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .feature {
+      min-height: 210px;
+      padding: 26px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: linear-gradient(145deg, rgba(13, 27, 46, 0.92), rgba(7, 17, 31, 0.92));
+    }
+
+    .feature-icon {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 20px;
+      border-radius: 10px;
+      background: rgba(66, 211, 255, 0.10);
+      color: var(--cyan);
+      font-weight: 900;
+    }
+
+    .feature h3 {
+      margin: 0 0 10px;
+      font-size: 18px;
+    }
+
+    .feature p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .install {
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      background: rgba(13, 27, 46, 0.48);
+    }
+
+    .install-grid {
+      display: grid;
+      grid-template-columns: 0.75fr 1.25fr;
+      gap: 48px;
+      align-items: start;
+    }
+
+    pre {
+      margin: 0;
+      overflow-x: auto;
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #050b14;
+      color: #b9e8ff;
+      line-height: 1.75;
+    }
+
+    code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+
+    footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 30px 0 42px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    @media (max-width: 860px) {
+      .hero, .install-grid { grid-template-columns: 1fr; }
+      .hero { gap: 36px; padding-top: 50px; }
+      .features { grid-template-columns: 1fr 1fr; }
+      .nav-links a:not(.button) { display: none; }
+    }
+
+    @media (max-width: 560px) {
+      .container { width: min(100% - 28px, 1120px); }
+      nav { height: 66px; }
+      .brand-name { display: none; }
+      .hero { min-height: auto; }
+      h1 { font-size: 48px; }
+      .hero-copy { font-size: 16px; }
+      .features { grid-template-columns: 1fr; }
+      section { padding: 60px 0; }
+      footer { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header class="container">
+    <nav aria-label="Main navigation">
+      <a class="brand" href="#" aria-label="Ansible Lighthouse home">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <span class="brand-name">Ansible Lighthouse</span>
+      </a>
+      <div class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#install">Install</a>
+        <a class="button" href="https://github.com/ftsiadimos/AnsibleWeb" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <div class="container hero">
+      <div>
+        <div class="eyebrow">Self-hosted automation</div>
+        <h1>Ansible Lighthouse</h1>
+        <p class="hero-copy">
+          Run Ansible playbooks from Git repositories through a modern web interface.
+          Observe live output, manage inventories and credentials, automate workflows,
+          and keep complete job history.
+        </p>
+        <div class="actions">
+          <a class="button primary" href="#install">Install with Docker</a>
+          <a class="button" href="https://github.com/ftsiadimos/AnsibleWeb" target="_blank" rel="noopener">View on GitHub</a>
+        </div>
+      </div>
+
+      <div class="preview">
+        <img src="image.png" alt="Ansible Lighthouse application screenshot">
+      </div>
+    </div>
+
+    <section id="features">
+      <div class="container">
+        <div class="section-heading">
+          <div class="eyebrow">Capabilities</div>
+          <h2>Automation without the operational blind spots.</h2>
+          <p>Everything needed to launch, observe, schedule, and audit Ansible automation from one interface.</p>
+        </div>
+
+        <div class="features">
+          <article class="feature">
+            <div class="feature-icon">01</div>
+            <h3>Live job output</h3>
+            <p>Stream Ansible output to the browser with WebSockets and review complete job history.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon">02</div>
+            <h3>Git projects</h3>
+            <p>Connect repositories, synchronize projects, and launch playbooks with inventories and credentials.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon">03</div>
+            <h3>Workflow templates</h3>
+            <p>Chain job templates into sequential or parallel stages with exported variables between steps.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon">04</div>
+            <h3>Scheduling</h3>
+            <p>Run recurring automation with Celery Beat and standard cron expressions.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon">05</div>
+            <h3>Secure credentials</h3>
+            <p>Encrypt stored credentials and access control accounts with role-based permissions.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon">06</div>
+            <h3>REST API</h3>
+            <p>Authenticate with JWT and integrate launches, projects, templates, and jobs into external tools.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="install" id="install">
+      <div class="container install-grid">
+        <div>
+          <div class="eyebrow">Quick start</div>
+          <h2>Install with Docker.</h2>
+          <p class="section-heading" style="margin: 12px 0 0;">Use the published GHCR image, PostgreSQL, Redis, Celery worker, and Celery Beat.</p>
+        </div>
+        <pre><code># Configure environment
+cp .env.example .env
+
+# Pull and start the published image
+docker compose pull
+docker compose up -d
+
+# Open the application
+http://localhost:1111</code></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <span>Ansible Lighthouse</span>
+    <span>Flask · Celery · PostgreSQL · Redis · Docker</span>
+  </footer>
+</body>
+</html>
